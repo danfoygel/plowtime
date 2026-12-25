@@ -7,6 +7,8 @@ since.
   public files it uses. The app downloads the road segments (~3 MB, cached for a day) to match your street. The widget
   only downloads the ~40 KB service-times file.
 - **Snowfall**: WeatherKit hourly `snowfallAmount`, summed from the plow time to now (`Shared/Snowfall.swift`).
+- **Refreshing**: widgets fetch every 30 minutes within a day of snow or a plow, or when snow is forecast in the next
+  few hours, and every 2 hours otherwise. All widget sizes share one fetch (`Shared/RefreshSchedule.swift`).
 - **Sharing**: the app saves your home, the county's file names and your picked segments in the app group
   `group.com.danfoygel.plowtime`. The widget reads them there.
 

@@ -10,7 +10,7 @@ struct SnowHour: Codable, Hashable, Sendable {
     var end: Date { start.addingTimeInterval(3600) }
 }
 
-/// Hourly snowfall at home, from far enough back to cover the last plow and the last day.
+/// Hourly snowfall at home, from far enough back to cover the last plow and the last day, to a few hours ahead.
 struct SnowReport: Codable, Equatable, Sendable {
     var hours: [SnowHour]
     var asOf: Date
@@ -40,12 +40,16 @@ enum Snowfall {
     /// At least the last day, for the widget's chart, even when the plow came more recently.
     static let minLookback: TimeInterval = 24 * 3600
 
+    /// How far ahead to ask for, so widgets can tell whether snow is coming before their next refresh.
+    static let lookahead: TimeInterval = 3 * 3600
+
     static func fetch(at home: Coordinate, since: Date?, now: Date = .now) async throws -> SnowReport {
         let calendar = Calendar(identifier: .gregorian)
         let wanted = min(since ?? now, now.addingTimeInterval(-minLookback))
         let earliest = max(wanted, now.addingTimeInterval(-maxLookback))
         let start = calendar.dateInterval(of: .hour, for: earliest)?.start ?? earliest
-        let end = (calendar.dateInterval(of: .hour, for: now)?.end ?? now)
+        let latest = now.addingTimeInterval(lookahead)
+        let end = calendar.dateInterval(of: .hour, for: latest)?.end ?? latest
         let hourly = try await WeatherService.shared.weather(
             for: CLLocation(latitude: home.latitude, longitude: home.longitude),
             including: .hourly(startDate: start, endDate: end)

@@ -16,6 +16,8 @@ struct PlowStatus: Codable, Equatable, Sendable {
     /// Picked segments the county has no service time for (it has none for about a third of its segments).
     var unrecordedCount: Int
     var snow: SnowReport?
+    /// What this is the status of, so it's only used again for the same street.
+    var setup: Setup?
 
     /// Millimetres of snow since the plow; nil without a plow time or weather.
     var snowSincePlow: Double? {
@@ -91,7 +93,7 @@ enum StatusLoader {
         let picked = setup.segments.compactMap { times[$0] }
         var status = PlowStatus(
             lastPlowed: picked.min(), dataAsOf: asOf, fetchedAt: now, segmentCount: setup.segments.count,
-            unrecordedCount: setup.segments.count - picked.count
+            unrecordedCount: setup.segments.count - picked.count, setup: setup
         )
         do {
             status.snow = try await Snowfall.fetch(at: setup.home.coordinate, since: status.lastPlowed, now: now)
