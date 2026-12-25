@@ -48,10 +48,6 @@ struct PlowEntry: TimelineEntry {
 }
 
 struct PlowProvider: TimelineProvider {
-    /// How often to ask for a new timeline. The county refreshes about every 15 minutes; every 30 keeps well within
-    /// WidgetKit's daily budget.
-    static let reloadInterval: TimeInterval = 30 * 60
-
     func placeholder(in context: Context) -> PlowEntry { .sample }
 
     func getSnapshot(in context: Context, completion: @escaping @Sendable (PlowEntry) -> Void) {
@@ -69,20 +65,22 @@ struct PlowProvider: TimelineProvider {
                 completion(Timeline(entries: [PlowEntry(date: now, status: nil, state: .notSetUp)], policy: .never))
                 return
             }
-            let previous = Store.lastStatus
-            var status = previous
+            var status = Store.lastStatus
             var state = PlowEntry.State.stale
-            if let fresh = try? await StatusLoader.load(for: setup, previous: previous, now: now) {
+            // Counted from the fetch, not from now, so sizes that share a status also reload together.
+            var reload = now.addingTimeInterval(RefreshSchedule.retryInterval(lastFetched: status?.fetchedAt, now: now))
+            if let fresh = try? await SharedStatus.shared.load(for: setup, now: now) {
                 status = fresh
                 state = .ready
-                Store.lastStatus = fresh
+                reload = fresh.fetchedAt.addingTimeInterval(RefreshSchedule.interval(after: fresh))
             }
-            // One entry every 15 minutes until the next reload, so the age keeps counting up between fetches.
-            let entries = stride(from: 0, through: Self.reloadInterval * 2, by: 15 * 60).map {
+            // One entry every 15 minutes until well past the next reload, which WidgetKit may delay, so the age keeps
+            // counting up between fetches.
+            let span = max(reload.timeIntervalSince(now) * 2, 3600)
+            let entries = stride(from: 0, through: span, by: 15 * 60).map {
                 PlowEntry(date: now.addingTimeInterval($0), status: status, state: state)
             }
-            let retry = state == .ready ? Self.reloadInterval : 10 * 60
-            completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(retry))))
+            completion(Timeline(entries: entries, policy: .after(reload)))
         }
     }
 }

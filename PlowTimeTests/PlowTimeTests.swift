@@ -117,3 +117,62 @@ private let routesJSON = """
         #expect(ServiceBand(lastPlowed: nil, at: now) == .unknown)
     }
 }
+
+@Suite struct RefreshScheduleTests {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let setup = Setup(
+        home: Home(coordinate: Coordinate(latitude: 39.3, longitude: -120.1), label: "Home"),
+        source: DataSource(cacheLocation: "US", publicURL: "p", layers: ["L"]),
+        segments: [SegmentRef(layer: "L", id: "a")]
+    )
+
+    /// Weather from 30 hours ago to `ahead` hours from now, with 5 mm in the hour starting `snowAt` hours from now.
+    func status(plowedHoursAgo: Double? = nil, snowAt: Int? = nil, ahead: Int = 3) -> PlowStatus {
+        PlowStatus(
+            lastPlowed: plowedHoursAgo.map { now.addingTimeInterval(-$0 * 3600) }, dataAsOf: now, fetchedAt: now,
+            segmentCount: 1, unrecordedCount: 0,
+            snow: SnowReport(
+                hours: (-30 ..< ahead).map {
+                    SnowHour(start: now.addingTimeInterval(Double($0) * 3600), millimeters: $0 == snowAt ? 5 : 0)
+                },
+                asOf: now
+            ),
+            setup: setup
+        )
+    }
+
+    @Test func quietOnlyWithoutSnowOrPlowing() {
+        let quiet = RefreshSchedule.quietInterval, active = RefreshSchedule.activeInterval
+        #expect(RefreshSchedule.interval(after: status()) == quiet)
+        #expect(RefreshSchedule.interval(after: status(plowedHoursAgo: 72)) == quiet)
+        #expect(RefreshSchedule.interval(after: status(snowAt: -28)) == quiet)
+        #expect(RefreshSchedule.interval(after: status(plowedHoursAgo: 5)) == active)
+        #expect(RefreshSchedule.interval(after: status(snowAt: -10)) == active)
+        #expect(RefreshSchedule.interval(after: status(snowAt: 1)) == active)
+    }
+
+    @Test func activeWithoutCurrentWeather() {
+        var missing = status()
+        missing.snow = nil
+        #expect(RefreshSchedule.interval(after: missing) == RefreshSchedule.activeInterval)
+        var kept = status()
+        kept.snow?.asOf = now.addingTimeInterval(-3600)
+        #expect(RefreshSchedule.interval(after: kept) == RefreshSchedule.activeInterval)
+        #expect(RefreshSchedule.interval(after: status(ahead: 1)) == RefreshSchedule.activeInterval)
+    }
+
+    @Test func reusesOnlyRecentStatusOfSameStreet() {
+        let status = status()
+        #expect(RefreshSchedule.canReuse(status, for: setup, at: now.addingTimeInterval(10 * 60)))
+        #expect(!RefreshSchedule.canReuse(status, for: setup, at: now.addingTimeInterval(16 * 60)))
+        var other = setup
+        other.segments = []
+        #expect(!RefreshSchedule.canReuse(status, for: other, at: now))
+    }
+
+    @Test func retriesSlowDownInAnOutage() {
+        #expect(RefreshSchedule.retryInterval(lastFetched: now.addingTimeInterval(-1800), now: now) == 600)
+        #expect(RefreshSchedule.retryInterval(lastFetched: now.addingTimeInterval(-7200), now: now) == 1800)
+        #expect(RefreshSchedule.retryInterval(lastFetched: nil, now: now) == 1800)
+    }
+}
