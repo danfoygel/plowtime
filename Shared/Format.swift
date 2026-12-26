@@ -40,6 +40,15 @@ enum Format {
         )
     }
 
+    /// Which picked segments the status leaves out for lack of a plow on record. Nil when none are, or all are:
+    /// then the status itself says there's no plow on record.
+    static func leftOutNote(_ status: PlowStatus) -> String? {
+        let count = status.unrecordedCount
+        guard count > 0, count < status.segmentCount else { return nil }
+        return "\(count) of the \(status.segmentCount) segments picked "
+            + (count == 1 ? "has no plow on record, so it's left out." : "have no plow on record, so they're left out.")
+    }
+
     /// "4.2 in since", "No new snow", "4.2+ in since" when the weather doesn't reach back to the plow.
     static func snowSince(_ status: PlowStatus) -> String? {
         guard let millimeters = status.snowSincePlow else { return nil }
