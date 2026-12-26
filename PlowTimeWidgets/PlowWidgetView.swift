@@ -92,15 +92,24 @@ private struct SnowLine: View {
     }
 }
 
+/// Apple Weather's mark (its logo character, then "Weather"), which WeatherKit requires where its data shows.
+private let appleWeather = "\u{F8FF} Weather"
+
 private struct Footnote: View {
     let entry: PlowEntry
+    @Environment(\.widgetFamily) private var family
 
     var body: some View {
         let time = entry.status?.fetchedAt.formatted(date: .omitted, time: .shortened) ?? ""
-        Text(entry.state == .stale ? "Offline · \(time)" : "Updated \(time)")
+        let isStale = entry.state == .stale
+        // The medium widget credits Apple Weather under its chart; the small one has only this line for it.
+        Text(family == .systemSmall
+            ? "\(appleWeather) · \(isStale ? "Offline " : "")\(time)"
+            : isStale ? "Offline · \(time)" : "Updated \(time)")
             .font(.caption2)
             .foregroundStyle(.white.opacity(0.55))
             .lineLimit(1)
+            .minimumScaleFactor(0.7)
     }
 }
 
@@ -135,7 +144,7 @@ private struct MediumView: View {
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.75))
                 SnowChart(entry: entry)
-                Text(" Weather")
+                Text(appleWeather)
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.55))
             }

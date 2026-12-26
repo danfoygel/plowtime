@@ -190,7 +190,7 @@ struct AppleWeatherCredit: View {
                 AsyncImage(url: colorScheme == .dark ? attribution.darkMark : attribution.lightMark) { image in
                     image.resizable().scaledToFit()
                 } placeholder: {
-                    Text(" Weather")
+                    Text("\u{F8FF} Weather")
                 }
                 .frame(height: 14)
                 Link("Weather data sources", destination: attribution.legalPage)

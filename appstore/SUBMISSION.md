@@ -100,7 +100,7 @@ PlowTime needs no account. It only covers roads plowed by Placer County, Califor
 
 To try the main flow:
 1. Tap "Find My Street".
-2. In the "Street address" search field, type @@ADDRESS@@ and tap the matching suggestion.
+2. In the "Street address" search field, type "Fairway Dr, Tahoe City" and tap the matching suggestion.
 3. The app shows when that road was last plowed, the snowfall since then, and a map of nearby roads. Tap road segments on the map to add or remove them. In a dry spell the plow time can be days old, and roads the county has no record for read "No plow on record".
 4. To see the widget, add "PlowTime" from the Home Screen or Lock Screen widget gallery.
 
