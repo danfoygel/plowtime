@@ -16,24 +16,40 @@ final class AppModel {
     static let mapRadius = 1_500.0
     static let autoPickRadius = 80.0
 
-    /// Starts over at a new home: fetches the county's road segments and picks the one nearest home.
+    /// Starts over at a new home: fetches the road segments of the agencies plowing around there and picks
+    /// the one nearest home.
     func setHome(_ home: Home) async {
         isLoading = true
         defer { isLoading = false }
         do {
-            let source = try await PlowAPI.fetchSource()
-            let segments = try await RoutesCache.segments(in: source)
+            let maps = try await Self.plowMaps(around: home.coordinate)
+            // One agency per street: the one plowing the road nearest home.
+            guard let map = maps.best(for: home.coordinate, within: Self.mapRadius) else {
+                errorMessage = "PlowTime only covers roads plowed by Placer County and the Town of Truckee, "
+                    + "and that spot is outside both."
+                return
+            }
+            let segments = map.segments
             nearbySegments = segments.nearest(to: home.coordinate, within: Self.mapRadius).map(\.segment)
             let nearest = segments.nearest(to: home.coordinate, within: Self.autoPickRadius).first
-            save(Setup(home: home, source: source, segments: nearest.map { [$0.segment.ref] } ?? []))
+            save(Setup(home: home, source: map.source, segments: nearest.map { [$0.segment.ref] } ?? []))
             if nearest == nil {
-                errorMessage = "No county-plowed road is within \(Int(Self.autoPickRadius)) m of that spot. "
+                errorMessage = "No road on the plow map is within \(Int(Self.autoPickRadius)) m of that spot. "
                     + "Tap a road on the map to pick it, or try another address."
             }
             await refresh()
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    private static func plowMaps(around point: Coordinate) async throws -> [PlowMap] {
+        var maps: [PlowMap] = []
+        for agency in Agency.candidates(for: point) {
+            let source = try await PlowAPI.fetchSource(for: agency)
+            maps.append(PlowMap(source: source, segments: try await RoutesCache.segments(in: source)))
+        }
+        return maps
     }
 
     /// Adds or removes a segment from the street.
@@ -90,7 +106,7 @@ final class AppModel {
     }
 }
 
-/// The county's routes files, kept in Caches for a day: they're megabytes and change about daily.
+/// The agencies' routes files, kept in Caches for a day: they're megabytes and change about daily.
 enum RoutesCache {
     static let maxAge: TimeInterval = 24 * 3600
 

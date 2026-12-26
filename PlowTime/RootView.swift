@@ -59,8 +59,8 @@ struct RootView: View {
                 .foregroundStyle(.tint)
             Text("When was my street plowed?")
                 .font(.title2.bold())
-            Text("PlowTime watches Placer County's snow plow map for your street and tallies the snow that's "
-                + "fallen since the plow came by.")
+            Text("PlowTime watches the Placer County and Town of Truckee snow plow maps for your street and "
+                + "tallies the snow that's fallen since the plow came by.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             Button("Find My Street") { isPickingHome = true }
@@ -77,6 +77,16 @@ struct StatusScreen: View {
     let model: AppModel
     let setup: Setup
     let onChangeHome: () -> Void
+
+    private var credit: String {
+        let agency = Agency(source: setup.source)
+        return [
+            agency.map { "Plow data from \($0.name)'s \($0.mapName) map, delayed about 15 minutes." },
+            agency?.note,
+            "A plowed road can fill in again quickly.",
+            agency.map { "PlowTime isn't affiliated with \($0.name)." },
+        ].compactMap(\.self).joined(separator: " ")
+    }
 
     var body: some View {
         List {
@@ -112,9 +122,7 @@ struct StatusScreen: View {
                 LabeledContent("Home", value: setup.home.label)
                 Button("Change Home", action: onChangeHome)
             } footer: {
-                Text("Plow data from Placer County's Find My Plow map, delayed about 15 minutes. "
-                    + "Not every county vehicle reports yet, and a plowed road can fill in again quickly. "
-                    + "PlowTime isn't affiliated with the county.")
+                Text(credit)
             }
 
             Section {
@@ -164,7 +172,7 @@ struct StatusCard: View {
                     .foregroundStyle(.secondary)
             }
             if let asOf = status.dataAsOf {
-                Text("County data as of \(asOf.formatted(date: .omitted, time: .shortened))")
+                Text("Plow data as of \(asOf.formatted(date: .omitted, time: .shortened))")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
             }
