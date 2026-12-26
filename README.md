@@ -21,5 +21,8 @@ xcodegen generate
 open PlowTime.xcodeproj
 ```
 
+In the simulator, a Debug build launched with `-sample status` (or `old`, `unrecorded`, `welcome`, `search`) opens that
+screen with made-up data (`PlowTime/SampleData.swift`).
+
 WeatherKit needs the WeatherKit **App Service** enabled for the App ID `com.danfoygel.plowtime` (and for
 `com.danfoygel.plowtime.widgets`) at developer.apple.com, under Certificates, Identifiers & Profiles.
