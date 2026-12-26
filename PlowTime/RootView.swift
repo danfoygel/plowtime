@@ -113,7 +113,8 @@ struct StatusScreen: View {
                 Button("Change Home", action: onChangeHome)
             } footer: {
                 Text("Plow data from Placer County's Find My Plow map, delayed about 15 minutes. "
-                    + "Not every county vehicle reports yet, and a plowed road can fill in again quickly.")
+                    + "Not every county vehicle reports yet, and a plowed road can fill in again quickly. "
+                    + "PlowTime isn't affiliated with the county.")
             }
 
             Section {
