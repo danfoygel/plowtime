@@ -1,7 +1,7 @@
 import MapKit
 import SwiftUI
 
-/// Finds home: an address search biased to Placer County, or the phone's location.
+/// Finds home: an address search biased to Placer County and Truckee, or the phone's location.
 struct HomeSearchView: View {
     let onPick: (Home) -> Void
 

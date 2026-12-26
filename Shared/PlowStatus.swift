@@ -9,11 +9,11 @@ struct PlowStatus: Codable, Equatable, Sendable {
     /// The oldest service time among the picked segments that have one, so that everything picked has been plowed
     /// at least since then. Nil when none has a service time on record.
     var lastPlowed: Date?
-    /// When the county generated its service times.
+    /// When the agency generated its service times.
     var dataAsOf: Date?
     var fetchedAt: Date
     var segmentCount: Int
-    /// Picked segments the county has no service time for (it has none for about a third of its segments).
+    /// Picked segments the agency has no service time for (Placer County has none for about a third of its segments).
     var unrecordedCount: Int
     var snow: SnowReport?
     /// What this is the status of, so it's only used again for the same street.

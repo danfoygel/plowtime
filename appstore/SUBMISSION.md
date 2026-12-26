@@ -25,10 +25,10 @@ If the name is taken, try `PlowTime: Snow Plow Tracker` or `PlowTime for Placer 
 | Field | Value |
 | --- | --- |
 | Name (30) | `PlowTime: Street Plow Tracker` |
-| Subtitle (30) | `Placer County snow plow times` |
+| Subtitle (30) | `Placer & Truckee plow times` |
 | Category: Primary | Weather |
 | Category: Secondary | Utilities |
-| Content Rights | Yes: shows Apple Weather data (WeatherKit terms) and Placer County's public plow map data, credited in the app |
+| Content Rights | Yes: shows Apple Weather data (WeatherKit terms) and Placer County's and Truckee's public plow map data, credited in the app |
 | Age Rating | See §6. Result: **4+** |
 | Privacy Policy URL | `https://danfoygel.github.io/plowtime/privacy.html` |
 
@@ -36,17 +36,17 @@ If the name is taken, try `PlowTime: Snow Plow Tracker` or `PlowTime for Placer 
 
 ### Promotional Text (170)
 ```
-Has the plow been by yet? See when your Placer County street was last plowed and how much snow has fallen since, in the app or on your Home and Lock Screen.
+Has the plow been by yet? See when your Placer County or Truckee street was last plowed and how much snow has fallen since, in the app or widget.
 ```
 
 ### Description (4000)
 ```
 PlowTime tells you when your street was last plowed, and how much snow has fallen since.
 
-It's made for people on county-plowed roads in Placer County, California, from the foothills to Lake Tahoe. PlowTime only covers Placer County.
+It's made for people on roads plowed by Placer County, California, from the foothills to Lake Tahoe, or by the Town of Truckee. PlowTime only covers those two.
 
 PICK YOUR STREET ONCE
-Search for your address or use your current location. PlowTime finds the county-plowed road nearest you. Live on a corner, or want the whole way out covered? Tap more road segments on the map to add them. PlowTime shows the one plowed longest ago, so you know everything you picked has been plowed since then.
+Search for your address or use your current location. PlowTime finds the plowed road nearest you. Live on a corner, or want the whole way out covered? Tap more road segments on the map to add them. PlowTime shows the one plowed longest ago, so you know everything you picked has been plowed since then.
 
 SNOW SINCE THE PLOW
 "Plowed 5h ago" means more when you know what fell afterward. PlowTime adds up the hourly snowfall at your home from Apple Weather since the plow came through.
@@ -64,11 +64,11 @@ PRIVATE
 No account, no ads, no tracking. Your home and street are saved on your iPhone.
 
 GOOD TO KNOW
-• Plow data comes from Placer County's public Find My Plow map. The county delays it by about 15 minutes, and not every county vehicle reports yet.
-• State highways, city streets and private roads aren't on the county's map.
+• Plow data comes from Placer County's public Find My Plow map and Truckee's public Where's My Plow map. It's delayed by about 15 minutes, and not every Placer County vehicle reports yet.
+• State highways, private roads, and streets plowed by other cities or by Nevada County aren't on those maps.
 • A plowed road can fill in again quickly. Don't rely on PlowTime to decide whether a road is safe to drive.
 
-PlowTime is an independent app. It is not affiliated with or endorsed by Placer County or Geotab.
+PlowTime is an independent app. It is not affiliated with or endorsed by Placer County, the Town of Truckee or Geotab.
 ```
 
 ### Keywords (100)
@@ -96,17 +96,17 @@ tahoe,truckee,kings beach,tahoma,snowplow,road,winter,storm,snowfall,widget,remo
 
 **Notes:**
 ```
-PlowTime needs no account. It only covers roads plowed by Placer County, California, so please use an address there rather than your current location.
+PlowTime needs no account. It only covers roads plowed by Placer County or the Town of Truckee, California, so please use an address there rather than your current location.
 
 To try the main flow:
 1. Tap "Find My Street".
 2. In the "Street address" search field, type @@ADDRESS@@ and tap the matching suggestion.
-3. The app shows when that road was last plowed, the snowfall since then, and a map of nearby roads. Tap road segments on the map to add or remove them. In a dry spell the plow time can be days old, and roads the county has no record for read "No plow on record".
+3. The app shows when that road was last plowed, the snowfall since then, and a map of nearby roads. Tap road segments on the map to add or remove them. In a dry spell the plow time can be days old, and roads with no record read "No plow on record".
 4. To see the widget, add "PlowTime" from the Home Screen or Lock Screen widget gallery.
 
-Location is optional: it's only read when "Use My Current Location" is tapped, to set the home address. Outside Placer County the app explains that no county-plowed road is nearby.
+Location is optional: it's only read when "Use My Current Location" is tapped, to set the home address. Outside the covered area the app explains that no covered road is nearby.
 
-Data sources: plow times and road segments are the public files behind Placer County's Find My Plow map (citizeninsights.geotab.com/#/placercounty), which the county publishes for residents without sign-in. The app credits the county and says it isn't affiliated with it. Snowfall comes from Apple WeatherKit, with the Apple Weather attribution shown in the app.
+Data sources: plow times and road segments are the public files behind Placer County's Find My Plow map (citizeninsights.geotab.com/#/placercounty) and Truckee's Where's My Plow map (citizeninsights.geotab.com/#/truckee), which the agencies publish for residents without sign-in. The app credits the agency and says it isn't affiliated with it. Snowfall comes from Apple WeatherKit, with the Apple Weather attribution shown in the app.
 ```
 
 ### Version Release
@@ -116,12 +116,12 @@ Automatically release this version after App Review approval.
 | Field | Value |
 | --- | --- |
 | Price | Free (USD 0) |
-| Availability | United States only, since the app only covers Placer County |
+| Availability | United States only, since the app only covers Placer County and Truckee |
 
 ## 5. App Privacy
 "Do you or your third-party partners collect data from this app?" → **No**. Why that's accurate: the developer runs no
-server. Home coordinates go only to Apple (WeatherKit, MapKit). The county's plow files are the same public files for
-everyone, and no user data is sent to fetch them.
+server. Home coordinates go only to Apple (WeatherKit, MapKit). The plow files are the same public files for everyone in
+an area, and no user data is sent to fetch them.
 
 ## 6. Age Ratings
 None/No to every question. Result: **4+**.

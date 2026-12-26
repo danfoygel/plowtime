@@ -5,13 +5,13 @@ struct Coordinate: Codable, Hashable, Sendable {
     var longitude: Double
 }
 
-/// A road segment on the plow map: its layer (the county's service group) and its id there.
+/// A road segment on the plow map: its layer (the agency's service group) and its id there.
 struct SegmentRef: Codable, Hashable, Sendable {
     var layer: String
     var id: String
 }
 
-/// One road segment from a routes file. The county draws each segment as a thin polygon around the road; only the
+/// One road segment from a routes file. The agency draws each segment as a thin polygon around the road; only the
 /// outer rings are kept, since holes don't matter at that width.
 struct RouteSegment: Identifiable, Sendable {
     let ref: SegmentRef
