@@ -127,13 +127,18 @@ private let routesJSON = """
     )
 
     /// Weather from 30 hours ago to `ahead` hours from now, with 5 mm in the hour starting `snowAt` hours from now.
-    func status(plowedHoursAgo: Double? = nil, snowAt: Int? = nil, ahead: Int = 3) -> PlowStatus {
+    func status(
+        plowedHoursAgo: Double? = nil, snowAt: Int? = nil, ahead: Int = 14, chance: @escaping (Int) -> Double? = { _ in 0.3 }
+    ) -> PlowStatus {
         PlowStatus(
             lastPlowed: plowedHoursAgo.map { now.addingTimeInterval(-$0 * 3600) }, dataAsOf: now, fetchedAt: now,
             segmentCount: 1, unrecordedCount: 0,
             snow: SnowReport(
                 hours: (-30 ..< ahead).map {
-                    SnowHour(start: now.addingTimeInterval(Double($0) * 3600), millimeters: $0 == snowAt ? 5 : 0)
+                    SnowHour(
+                        start: now.addingTimeInterval(Double($0) * 3600), millimeters: $0 == snowAt ? 5 : 0,
+                        precipitationChance: chance($0)
+                    )
                 },
                 asOf: now
             ),
@@ -149,6 +154,31 @@ private let routesJSON = """
         #expect(RefreshSchedule.interval(after: status(plowedHoursAgo: 5)) == active)
         #expect(RefreshSchedule.interval(after: status(snowAt: -10)) == active)
         #expect(RefreshSchedule.interval(after: status(snowAt: 1)) == active)
+    }
+
+    @Test func dryOnlyWhenPrecipitationIsUnlikelyUntilNextFetch() {
+        let dry = RefreshSchedule.dryInterval, quiet = RefreshSchedule.quietInterval
+        let active = RefreshSchedule.activeInterval
+        #expect(RefreshSchedule.interval(after: status { _ in 0.05 }) == dry)
+        #expect(RefreshSchedule.interval(after: status(plowedHoursAgo: 72) { _ in 0 }) == dry)
+        // Past rain doesn't matter; a likely hour ahead does, as do unknown chances and a short forecast.
+        #expect(RefreshSchedule.interval(after: status { $0 < 0 ? 1 : 0 }) == dry)
+        #expect(RefreshSchedule.interval(after: status { $0 == 11 ? 0.1 : 0 }) == quiet)
+        #expect(RefreshSchedule.interval(after: status { _ in nil }) == quiet)
+        #expect(RefreshSchedule.interval(after: status(ahead: 6) { _ in 0 }) == quiet)
+        // Snow or a plow in the last day still wins.
+        #expect(RefreshSchedule.interval(after: status(plowedHoursAgo: 5) { _ in 0 }) == active)
+        #expect(RefreshSchedule.interval(after: status(snowAt: -10) { _ in 0 }) == active)
+    }
+
+    @Test func snowLaterTodayIsQuietUntilItNears() {
+        #expect(RefreshSchedule.interval(after: status(snowAt: 9)) == RefreshSchedule.quietInterval)
+        #expect(RefreshSchedule.interval(after: status(snowAt: 2)) == RefreshSchedule.activeInterval)
+    }
+
+    @Test func readsWeatherSavedWithoutChances() throws {
+        let hour = try JSONDecoder().decode(SnowHour.self, from: Data(#"{"start":0,"millimeters":2}"#.utf8))
+        #expect(hour.precipitationChance == nil)
     }
 
     @Test func activeWithoutCurrentWeather() {
