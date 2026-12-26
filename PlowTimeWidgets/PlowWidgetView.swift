@@ -36,12 +36,12 @@ struct PlowWidgetView: View {
 
     @ViewBuilder private var notSetUp: some View {
         switch family {
-        case .accessoryInline: Label("Set up PlowTime", systemImage: "snowflake.road.lane")
+        case .accessoryInline: Label("Set up Plow Time", systemImage: "snowflake.road.lane")
         case .accessoryCircular: Image(systemName: "snowflake.road.lane").font(.title2)
         default:
             VStack(alignment: .leading, spacing: 6) {
                 Image(systemName: "snowflake.road.lane").font(.title2)
-                Text("Open PlowTime to pick your street.").font(.callout.weight(.medium))
+                Text("Open Truckee Plow Time to pick your street.").font(.callout.weight(.medium))
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

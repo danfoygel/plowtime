@@ -1,4 +1,4 @@
-# App Store submission: PlowTime 1.0
+# App Store submission: Truckee Plow Time 1.0
 
 Every App Store Connect field, in the order the site asks for it. Items marked **☐ you** need something only you can
 supply.
@@ -13,19 +13,19 @@ supply.
 | Field | Value |
 | --- | --- |
 | Platforms | iOS |
-| Name | `PlowTime: Street Plow Tracker` |
+| Name | `Truckee Plow Time` |
 | Primary Language | English (U.S.) |
 | Bundle ID | `com.danfoygel.plowtime` |
 | SKU | `plowtime-ios` |
 | User Access | Full Access |
 
-If the name is taken, try `PlowTime: Snow Plow Tracker` or `PlowTime for Placer County`.
+If the name is taken, ask before choosing another.
 
 ## 2. App Information
 | Field | Value |
 | --- | --- |
-| Name (30) | `PlowTime: Street Plow Tracker` |
-| Subtitle (30) | `Placer & Truckee plow times` |
+| Name (30) | `Truckee Plow Time` |
+| Subtitle (30) | `Placer County streets, too` |
 | Category: Primary | Weather |
 | Category: Secondary | Utilities |
 | Content Rights | Yes: shows Apple Weather data (WeatherKit terms) and Placer County's and Truckee's public plow map data, credited in the app |
@@ -41,15 +41,15 @@ Has the plow been by yet? See when your Placer County or Truckee street was last
 
 ### Description (4000)
 ```
-PlowTime tells you when your street was last plowed, and how much snow has fallen since.
+Truckee Plow Time tells you when your street was last plowed, and how much snow has fallen since.
 
-It's made for people on roads plowed by Placer County, California, from the foothills to Lake Tahoe, or by the Town of Truckee. PlowTime only covers those two.
+It's made for people on roads plowed by Placer County, California, from the foothills to Lake Tahoe, or by the Town of Truckee. Truckee Plow Time only covers those two.
 
 PICK YOUR STREET ONCE
-Search for your address or use your current location. PlowTime finds the plowed road nearest you. Live on a corner, or want the whole way out covered? Tap more road segments on the map to add them. PlowTime shows the one plowed longest ago, so you know everything you picked has been plowed since then.
+Search for your address or use your current location. Truckee Plow Time finds the plowed road nearest you. Live on a corner, or want the whole way out covered? Tap more road segments on the map to add them. Truckee Plow Time shows the one plowed longest ago, so you know everything you picked has been plowed since then.
 
 SNOW SINCE THE PLOW
-"Plowed 5h ago" means more when you know what fell afterward. PlowTime adds up the hourly snowfall at your home from Apple Weather since the plow came through.
+"Plowed 5h ago" means more when you know what fell afterward. Truckee Plow Time adds up the hourly snowfall at your home from Apple Weather since the plow came through.
 
 SEE THE ROADS AROUND YOU
 The map colors nearby roads by how recently they were plowed: under 4 hours, 4 to 12, 12 to 24, or more than a day.
@@ -66,14 +66,14 @@ No account, no ads, no tracking. Your home and street are saved on your iPhone.
 GOOD TO KNOW
 • Plow data comes from Placer County's public Find My Plow map and Truckee's public Where's My Plow map. It's delayed by about 15 minutes, and not every Placer County vehicle reports yet.
 • State highways, private roads, and streets plowed by other cities or by Nevada County aren't on those maps.
-• A plowed road can fill in again quickly. Don't rely on PlowTime to decide whether a road is safe to drive.
+• A plowed road can fill in again quickly. Don't rely on Truckee Plow Time to decide whether a road is safe to drive.
 
-PlowTime is an independent app. It is not affiliated with or endorsed by Placer County, the Town of Truckee or Geotab.
+Truckee Plow Time is an independent app. It is not affiliated with or endorsed by Placer County, the Town of Truckee or Geotab.
 ```
 
 ### Keywords (100)
 ```
-tahoe,truckee,kings beach,tahoma,snowplow,road,winter,storm,snowfall,widget,removal,sierra,donner
+tahoe,kings beach,tahoma,snowplow,road,street,winter,storm,snowfall,widget,removal,sierra,donner
 ```
 
 | Field | Value |
@@ -96,13 +96,13 @@ tahoe,truckee,kings beach,tahoma,snowplow,road,winter,storm,snowfall,widget,remo
 
 **Notes:**
 ```
-PlowTime needs no account. It only covers roads plowed by Placer County or the Town of Truckee, California, so please use an address there rather than your current location.
+Truckee Plow Time needs no account. It only covers roads plowed by Placer County or the Town of Truckee, California, so please use an address there rather than your current location.
 
 To try the main flow:
 1. Tap "Find My Street".
 2. In the "Street address" search field, type "Fairway Dr, Tahoe City" and tap the matching suggestion.
 3. The app shows when that road was last plowed, the snowfall since then, and a map of nearby roads. Tap road segments on the map to add or remove them. In a dry spell the plow time can be days old, and roads with no record read "No plow on record".
-4. To see the widget, add "PlowTime" from the Home Screen or Lock Screen widget gallery.
+4. To see the widget, add "Truckee Plow Time" from the Home Screen or Lock Screen widget gallery.
 
 Location is optional: it's only read when "Use My Current Location" is tapped, to set the home address. Outside the covered area the app explains that no covered road is nearby.
 
