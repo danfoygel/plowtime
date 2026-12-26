@@ -155,6 +155,23 @@ private let routesJSON = """
         #expect(Format.shortAge(80 * 3600) == "3d")
     }
 
+    @Test func leftOutNote() {
+        func note(_ unrecorded: Int, of segments: Int) -> String? {
+            Format.leftOutNote(PlowStatus(
+                lastPlowed: nil, dataAsOf: nil, fetchedAt: .now, segmentCount: segments, unrecordedCount: unrecorded,
+                setup: Setup(
+                    home: Home(coordinate: Coordinate(latitude: 39.24, longitude: -120.03), label: "Kings Beach"),
+                    source: DataSource(cacheLocation: "US", publicURL: "p", layers: ["L"]), segments: []
+                )
+            ))
+        }
+        #expect(note(1, of: 2) == "1 of the 2 segments picked has no plow on record, so it's left out.")
+        #expect(note(2, of: 3) == "2 of the 3 segments picked have no plow on record, so they're left out.")
+        #expect(note(0, of: 2) == nil)
+        #expect(note(1, of: 1) == nil)
+        #expect(note(2, of: 2) == nil)
+    }
+
     @Test func bands() {
         let now = Date.now
         #expect(ServiceBand(lastPlowed: now.addingTimeInterval(-3600), at: now) == .within4Hours)

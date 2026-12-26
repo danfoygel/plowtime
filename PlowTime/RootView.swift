@@ -175,11 +175,8 @@ struct StatusCard: View {
                 Label("Snowfall unavailable", systemImage: "snowflake.slash")
                     .foregroundStyle(.secondary)
             }
-            if status.unrecordedCount > 0 {
-                Text("\(status.unrecordedCount) of the \(status.segmentCount) segments picked "
-                    + (status.unrecordedCount == 1
-                        ? "has no plow on record, so it's left out."
-                        : "have no plow on record, so they're left out."))
+            if let note = Format.leftOutNote(status) {
+                Text(note)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
