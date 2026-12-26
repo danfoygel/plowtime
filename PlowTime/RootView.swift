@@ -49,6 +49,16 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await model.refresh() } }
         }
+        #if DEBUG && targetEnvironment(simulator)
+        .task {
+            guard let sample = SampleData.launched else { return }
+            isPickingHome = sample == .search
+            await model.refresh()
+            // Past the sheet's animation.
+            try? await Task.sleep(for: .seconds(1))
+            SampleData.markReady()
+        }
+        #endif
     }
 
     private var welcome: some View {

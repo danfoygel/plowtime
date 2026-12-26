@@ -16,6 +16,17 @@ final class AppModel {
     static let mapRadius = 1_500.0
     static let autoPickRadius = 80.0
 
+    #if DEBUG && targetEnvironment(simulator)
+    init() {
+        guard let sample = SampleData.launched else { return }
+        SampleData.clearReady()
+        setup = sample.setup
+        status = nil
+        Store.setup = setup
+        Store.lastStatus = nil
+    }
+    #endif
+
     /// Starts over at a new home: fetches the road segments of the agencies plowing around there and picks
     /// the one nearest home.
     func setHome(_ home: Home) async {
@@ -66,6 +77,14 @@ final class AppModel {
 
     func refresh() async {
         guard let setup else { return }
+        #if DEBUG && targetEnvironment(simulator)
+        if let sample = SampleData.launched {
+            nearbySegments = SampleData.segments
+            serviceTimes = sample.serviceTimes()
+            await recomputeStatus()
+            return
+        }
+        #endif
         isLoading = true
         defer { isLoading = false }
         do {
@@ -89,14 +108,19 @@ final class AppModel {
 
     private func recomputeStatus() async {
         guard let setup else { return }
-        let status = await StatusLoader.status(
-            for: setup, times: serviceTimes, asOf: dataAsOf, previous: status
-        )
+        let status = await loadStatus(for: setup)
         // The setup may have changed while the weather loaded.
         guard setup == self.setup else { return }
         self.status = status
         Store.lastStatus = status
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    private func loadStatus(for setup: Setup) async -> PlowStatus {
+        #if DEBUG && targetEnvironment(simulator)
+        if let sample = SampleData.launched { return sample.status(for: setup, times: serviceTimes) }
+        #endif
+        return await StatusLoader.status(for: setup, times: serviceTimes, asOf: dataAsOf, previous: status)
     }
 
     private func save(_ setup: Setup) {
