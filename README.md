@@ -8,7 +8,8 @@ since.
   only downloads the ~40 KB service-times file.
 - **Snowfall**: WeatherKit hourly `snowfallAmount`, summed from the plow time to now (`Shared/Snowfall.swift`).
 - **Refreshing**: widgets fetch every 30 minutes within a day of snow or a plow, or when snow is forecast in the next
-  few hours, and every 2 hours otherwise. All widget sizes share one fetch (`Shared/RefreshSchedule.swift`).
+  few hours. Otherwise they fetch every 2 hours, or every 12 when each hour's chance of precipitation is under 10% until
+  after the next fetch. All widget sizes share one fetch (`Shared/RefreshSchedule.swift`).
 - **Sharing**: the app saves your home, the county's file names and your picked segments in the app group
   `group.com.danfoygel.plowtime`. The widget reads them there.
 

@@ -74,10 +74,11 @@ struct PlowProvider: TimelineProvider {
                 state = .ready
                 reload = fresh.fetchedAt.addingTimeInterval(RefreshSchedule.interval(after: fresh))
             }
-            // One entry every 15 minutes until well past the next reload, which WidgetKit may delay, so the age keeps
+            // One entry every 15 minutes (hourly over a long dry spell, when the age is in hours or days) until well past the next reload, which WidgetKit may delay, so the age keeps
             // counting up between fetches.
             let span = max(reload.timeIntervalSince(now) * 2, 3600)
-            let entries = stride(from: 0, through: span, by: 15 * 60).map {
+            let step: TimeInterval = span > 6 * 3600 ? 3600 : 15 * 60
+            let entries = stride(from: 0, through: span, by: step).map {
                 PlowEntry(date: now.addingTimeInterval($0), status: status, state: state)
             }
             completion(Timeline(entries: entries, policy: .after(reload)))

@@ -6,11 +6,13 @@ import WeatherKit
 struct SnowHour: Codable, Hashable, Sendable {
     var start: Date
     var millimeters: Double
+    /// The chance of any precipitation, 0 to 1. Nil in statuses saved before this was kept.
+    var precipitationChance: Double?
 
     var end: Date { start.addingTimeInterval(3600) }
 }
 
-/// Hourly snowfall at home, from far enough back to cover the last plow and the last day, to a few hours ahead.
+/// Hourly snowfall at home, from far enough back to cover the last plow and the last day, to half a day ahead.
 struct SnowReport: Codable, Equatable, Sendable {
     var hours: [SnowHour]
     var asOf: Date
@@ -41,7 +43,8 @@ enum Snowfall {
     static let minLookback: TimeInterval = 24 * 3600
 
     /// How far ahead to ask for, so widgets can tell whether snow is coming before their next refresh.
-    static let lookahead: TimeInterval = 3 * 3600
+    /// Beyond the longest interval, since WidgetKit may refresh late.
+    static let lookahead: TimeInterval = 14 * 3600
 
     static func fetch(at home: Coordinate, since: Date?, now: Date = .now) async throws -> SnowReport {
         let calendar = Calendar(identifier: .gregorian)
@@ -55,7 +58,10 @@ enum Snowfall {
             including: .hourly(startDate: start, endDate: end)
         )
         let hours = hourly.forecast.map {
-            SnowHour(start: $0.date, millimeters: max(0, $0.snowfallAmount.converted(to: .millimeters).value))
+            SnowHour(
+                start: $0.date, millimeters: max(0, $0.snowfallAmount.converted(to: .millimeters).value),
+                precipitationChance: $0.precipitationChance
+            )
         }
         return SnowReport(hours: hours, asOf: now)
     }
