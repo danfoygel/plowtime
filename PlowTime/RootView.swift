@@ -15,7 +15,7 @@ struct RootView: View {
                     welcome
                 }
             }
-            .navigationTitle("PlowTime")
+            .navigationTitle("Truckee Plow Time")
         }
         .sheet(isPresented: $isPickingHome) {
             NavigationStack {
@@ -59,7 +59,7 @@ struct RootView: View {
                 .foregroundStyle(.tint)
             Text("When was my street plowed?")
                 .font(.title2.bold())
-            Text("PlowTime watches the Placer County and Town of Truckee snow plow maps for your street and "
+            Text("Truckee Plow Time watches the Placer County and Town of Truckee snow plow maps for your street and "
                 + "tallies the snow that's fallen since the plow came by.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
@@ -84,7 +84,7 @@ struct StatusScreen: View {
             agency.map { "Plow data from \($0.name)'s \($0.mapName) map, delayed about 15 minutes." },
             agency?.note,
             "A plowed road can fill in again quickly.",
-            agency.map { "PlowTime isn't affiliated with \($0.name)." },
+            agency.map { "Truckee Plow Time isn't affiliated with \($0.name)." },
         ].compactMap(\.self).joined(separator: " ")
     }
 
@@ -114,7 +114,7 @@ struct StatusScreen: View {
             } footer: {
                 Text(setup.segments.isEmpty
                     ? "Tap the road in front of your home to pick it."
-                    : "Tap road segments to add or remove them. With several picked, PlowTime shows the one "
+                    : "Tap road segments to add or remove them. With several picked, you see the one "
                     + "plowed longest ago, so everything picked has been plowed since then.")
             }
 
@@ -198,7 +198,7 @@ struct AppleWeatherCredit: View {
                 AsyncImage(url: colorScheme == .dark ? attribution.darkMark : attribution.lightMark) { image in
                     image.resizable().scaledToFit()
                 } placeholder: {
-                    Text(" Weather")
+                    Text("\u{F8FF} Weather")
                 }
                 .frame(height: 14)
                 Link("Weather data sources", destination: attribution.legalPage)

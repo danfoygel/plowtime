@@ -65,7 +65,7 @@ struct HomeSearchView: View {
             if let home = try await LocationSearch.currentHome() {
                 onPick(home)
             } else {
-                message = "Location access is off for PlowTime. Turn it on in Settings, or search for the address."
+                message = "Location access is off for Truckee Plow Time. Turn it on in Settings, or search for the address."
             }
         } catch {
             message = error.localizedDescription

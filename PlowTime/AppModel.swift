@@ -25,7 +25,7 @@ final class AppModel {
             let maps = try await Self.plowMaps(around: home.coordinate)
             // One agency per street: the one plowing the road nearest home.
             guard let map = maps.best(for: home.coordinate, within: Self.mapRadius) else {
-                errorMessage = "PlowTime only covers roads plowed by Placer County and the Town of Truckee, "
+                errorMessage = "Truckee Plow Time only covers roads plowed by Placer County and the Town of Truckee, "
                     + "and that spot is outside both."
                 return
             }

@@ -1,4 +1,4 @@
-# PlowTime
+# Truckee Plow Time
 
 An iPhone app and widget that show when your street was last plowed by Placer County or the Town of Truckee, California,
 and how much snow has fallen since.
