@@ -1,7 +1,7 @@
 import MapKit
 import SwiftUI
 
-/// The county's road segments around home, coloured like the plow map. Tapping a segment adds it to or removes it
+/// The plow map's road segments around home, coloured like the plow map. Tapping a segment adds it to or removes it
 /// from the street.
 struct SegmentMapView: View {
     let home: Home
@@ -34,7 +34,7 @@ struct SegmentMapView: View {
                     let color = ServiceBand(lastPlowed: serviceTimes[segment.ref], at: .now).color
                     ForEach(segment.rings.indices, id: \.self) { index in
                         let coordinates = segment.rings[index].map(\.clLocation)
-                        // The county's polygons are already road-width, so no stroke except on picked segments.
+                        // The map's polygons are already road-width, so no stroke except on picked segments.
                         if isSelected {
                             MapPolygon(coordinates: coordinates)
                                 .foregroundStyle(color)

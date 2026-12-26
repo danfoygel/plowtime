@@ -1,17 +1,16 @@
 import Foundation
 
-/// Placer County's "Find My Plow" map (citizeninsights.geotab.com/#/placercounty) runs on Geotab Citizen Insights.
-/// Its data is public JSON, one set of files per service group, fetched through short-lived signed Google Cloud
+/// The agencies' plow maps (such as citizeninsights.geotab.com/#/placercounty) run on Geotab Citizen Insights.
+/// Their data is public JSON, one set of files per service group, fetched through short-lived signed Google Cloud
 /// Storage URLs:
 /// - `<publicURL>-<category>-<group>-routes.json`: GeoJSON polygons, one per road segment, labelled only by id. Changes
-///   about daily. Around 3 MB, so only the app fetches it, when the street is picked.
+///   about daily. 1 to 3 MB, so only the app fetches it, when the street is picked.
 /// - `<publicURL>-<category>-<group>-service-times.json`: when each segment was last serviced. Around 40 KB, refreshed
-///   about every 15 minutes, with plow data held back 15 minutes by the county.
+///   about every 15 minutes, with plow data held back 15 minutes by the agency.
 /// Nothing needs an account. The category and group ids come from the agency's config, since they change if the
-/// county republishes the map.
+/// agency republishes the map.
 enum PlowAPI {
     static let baseURL = URL(string: "https://citizeninsights.geotab.com")!
-    static let agency = "placercounty"
 
     /// Long enough for a slow cell connection, short enough to finish within a widget's time to return its timeline.
     static let session: URLSession = {
@@ -37,6 +36,8 @@ enum PlowAPI {
     struct Config: Decodable, Sendable {
         var cacheLocation: String
         var publicURL: String
+        /// The file with the names of the categories and groups.
+        var languageStringsPath: String?
         var serviceCategories: [Category]
 
         struct Category: Decodable, Sendable {
@@ -50,17 +51,47 @@ enum PlowAPI {
             var active: Bool?
         }
 
-        var source: DataSource {
+        /// The active layers, less any named as trails or sidewalks: those would be mistaken for the street beside
+        /// them.
+        func source(names: LayerNames = LayerNames()) -> DataSource {
             let layers = serviceCategories.filter { $0.active != false }.flatMap { category in
-                category.serviceGroups.filter { $0.active != false }.map { "\(category.id)-\($0.id)" }
+                category.serviceGroups
+                    .filter { $0.active != false && !names.isForWalking(category: category.id, group: $0.id) }
+                    .map { "\(category.id)-\($0.id)" }
             }
             return DataSource(cacheLocation: cacheLocation, publicURL: publicURL, layers: layers)
         }
     }
 
-    static func fetchSource() async throws -> DataSource {
-        let data = try await get(baseURL.appending(path: "config").appending(path: agency), what: "its settings")
-        let source = try JSONDecoder().decode(Config.self, from: data).source
+    /// The English names of an agency's categories and groups.
+    struct LayerNames: Decodable, Sendable {
+        private struct Language: Decodable { var stringMap: [String: String] }
+        private var strings: [String: String] = [:]
+
+        init() {}
+
+        init(from decoder: any Decoder) throws {
+            strings = try decoder.singleValueContainer().decode([String: Language].self)["en"]?.stringMap ?? [:]
+        }
+
+        func isForWalking(category: String, group: String) -> Bool {
+            ["StringKeys/CATEGORY_NAME/\(category)", "StringKeys/GROUP_NAME/\(category)/\(group)"]
+                .compactMap { strings[$0]?.lowercased() }
+                .contains { $0.contains("trail") || $0.contains("sidewalk") }
+        }
+    }
+
+    static func fetchSource(for agency: Agency) async throws -> DataSource {
+        let data = try await get(baseURL.appending(path: "config").appending(path: agency.id), what: "its settings")
+        let config = try JSONDecoder().decode(Config.self, from: data)
+        var source = config.source()
+        // The names can be megabytes (they hold pictures too), so only when there are layers to tell apart.
+        if source.layers.count > 1, let path = config.languageStringsPath {
+            let signer = baseURL.appending(path: "languageStrings").appending(path: path)
+            source = config.source(names: try JSONDecoder().decode(
+                LayerNames.self, from: try await signedFile(signer, what: "its layer names")
+            ))
+        }
         guard !source.layers.isEmpty else { throw Failure.noServiceGroups }
         return source
     }
@@ -76,11 +107,15 @@ enum PlowAPI {
 
     /// A data file: first its signed URL from Citizen Insights (valid about 30 minutes), then the file itself.
     static func file(_ name: String, in source: DataSource) async throws -> Data {
-        struct Signed: Decodable { var url: URL }
         let signer = baseURL.appending(path: "urlForFileFromBucket").appending(path: source.cacheLocation)
             .appending(path: name)
-        let signed = try JSONDecoder().decode(Signed.self, from: try await get(signer, what: name))
-        return try await get(signed.url, what: name)
+        return try await signedFile(signer, what: name)
+    }
+
+    private static func signedFile(_ signer: URL, what: String) async throws -> Data {
+        struct Signed: Decodable { var url: URL }
+        let signed = try JSONDecoder().decode(Signed.self, from: try await get(signer, what: what))
+        return try await get(signed.url, what: what)
     }
 
     private static func get(_ url: URL, what: String) async throws -> Data {
@@ -102,7 +137,7 @@ struct DataSource: Codable, Hashable, Sendable {
     func fileName(layer: String, kind: String) -> String { "\(publicURL)-\(layer)-\(kind).json" }
 }
 
-/// When each segment was last serviced, and when the county generated the file.
+/// When each segment was last serviced, and when the agency generated the file.
 struct ServiceTimes: Sendable {
     var asOf: Date?
     var times: [String: Date]

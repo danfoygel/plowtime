@@ -5,7 +5,7 @@ struct Home: Codable, Hashable, Sendable {
     var label: String
 }
 
-/// What the app sets up and the widget reads: where home is, where the county's files are, and which road segments
+/// What the app sets up and the widget reads: where home is, where the agency's files are, and which road segments
 /// count as the street.
 struct Setup: Codable, Equatable, Sendable {
     var home: Home

@@ -2,7 +2,7 @@ import CoreLocation
 import MapKit
 import Observation
 
-/// Address suggestions as the user types, biased to Placer County.
+/// Address suggestions as the user types, biased to Placer County and Truckee.
 @MainActor @Observable
 final class LocationSearch: NSObject, @preconcurrency MKLocalSearchCompleterDelegate {
     var query = "" {
@@ -13,7 +13,7 @@ final class LocationSearch: NSObject, @preconcurrency MKLocalSearchCompleterDele
 
     private let completer = MKLocalSearchCompleter()
 
-    /// Placer County, from Roseville up to Lake Tahoe.
+    /// Placer County and Truckee, from Roseville up to Lake Tahoe.
     static let region = MKCoordinateRegion(
         center: CLLocationCoordinate2D(latitude: 39.06, longitude: -120.75),
         span: MKCoordinateSpan(latitudeDelta: 0.8, longitudeDelta: 1.6)

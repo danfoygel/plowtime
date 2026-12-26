@@ -58,9 +58,56 @@ private let routesJSON = """
           {"id":"cat","active":true,"serviceGroups":[{"id":"g1","active":true},{"id":"g2","active":false}]},
           {"id":"off","active":false,"serviceGroups":[{"id":"g3","active":true}]}]}
         """
-        let source = try JSONDecoder().decode(PlowAPI.Config.self, from: Data(json.utf8)).source
+        let source = try JSONDecoder().decode(PlowAPI.Config.self, from: Data(json.utf8)).source()
         #expect(source.layers == ["cat-g1"])
         #expect(source.fileName(layer: "cat-g1", kind: "routes") == "placercounty-cat-g1-routes.json")
+    }
+}
+
+@Suite struct AgencyTests {
+    @Test func leavesOutTrailsAndSidewalks() throws {
+        let config = """
+        {"cacheLocation":"United States","publicURL":"truckee","languageStringsPath":"x.json","serviceCategories":[
+          {"id":"s","active":true,"serviceGroups":[{"id":"g1","active":true},{"id":"g2","active":true}]},
+          {"id":"t","active":true,"serviceGroups":[{"id":"g3","active":true}]}]}
+        """
+        let names = """
+        {"en":{"disabled":false,"stringMap":{
+          "StringKeys/CATEGORY_NAME/s":"Winter Snow Removal - Streets",
+          "StringKeys/GROUP_NAME/s/g1":"Streets Snow Removal","StringKeys/GROUP_NAME/s/g2":"Trails and Sidewalks",
+          "StringKeys/CATEGORY_NAME/t":"Winter Snow Removal -Trails"}},"es":{"stringMap":{}}}
+        """
+        let source = try JSONDecoder().decode(PlowAPI.Config.self, from: Data(config.utf8))
+            .source(names: JSONDecoder().decode(PlowAPI.LayerNames.self, from: Data(names.utf8)))
+        #expect(source.layers == ["s-g1"])
+        #expect(Agency(source: source) == .truckee)
+    }
+
+    @Test func candidatesByArea() {
+        func candidates(_ latitude: Double, _ longitude: Double) -> [Agency] {
+            Agency.candidates(for: Coordinate(latitude: latitude, longitude: longitude))
+        }
+        #expect(candidates(38.90, -121.07) == [.placerCounty]) // Auburn
+        #expect(candidates(39.17, -120.14) == [.placerCounty]) // Tahoe City
+        #expect(candidates(39.36, -120.20) == [.truckee]) // Tahoe Donner
+        #expect(candidates(39.32, -120.16) == [.placerCounty, .truckee]) // By the county line
+        #expect(candidates(39.22, -121.06).contains(.truckee) == false) // Grass Valley
+        #expect(candidates(39.53, -119.81).isEmpty) // Reno
+    }
+
+    @Test func picksTheMapWithTheNearestRoad() throws {
+        let segments = try RouteSegments.decode(Data(routesJSON.utf8), layer: "L")
+        func map(_ id: String, _ segments: [RouteSegment]) -> PlowMap {
+            PlowMap(source: DataSource(cacheLocation: "US", publicURL: id, layers: ["L"]), segments: segments)
+        }
+        let maps = [map("south", [segments[0]]), map("north", [segments[1]])]
+        func best(_ latitude: Double) -> String? {
+            maps.best(for: Coordinate(latitude: latitude, longitude: -120.0995), within: 500)?.source.publicURL
+        }
+        #expect(best(39.3002) == "south")
+        #expect(best(39.3009) == "north")
+        #expect(best(39.5) == "south")
+        #expect([PlowMap]().best(for: segments[0].center, within: 500) == nil)
     }
 }
 
