@@ -95,19 +95,32 @@ private let routesJSON = """
         #expect(candidates(39.53, -119.81).isEmpty) // Reno
     }
 
-    @Test func picksTheMapWithTheNearestRoad() throws {
-        let segments = try RouteSegments.decode(Data(routesJSON.utf8), layer: "L")
-        func map(_ id: String, _ segments: [RouteSegment]) -> PlowMap {
-            PlowMap(source: DataSource(cacheLocation: "US", publicURL: id, layers: ["L"]), segments: segments)
-        }
-        let maps = [map("south", [segments[0]]), map("north", [segments[1]])]
-        func best(_ latitude: Double) -> String? {
-            maps.best(for: Coordinate(latitude: latitude, longitude: -120.0995), within: 500)?.source.publicURL
-        }
-        #expect(best(39.3002) == "south")
-        #expect(best(39.3009) == "north")
-        #expect(best(39.5) == "south")
-        #expect([PlowMap]().best(for: segments[0].center, within: 500) == nil)
+}
+
+@Suite struct SetupTests {
+    let county = DataSource(cacheLocation: "US", publicURL: "placercounty", layers: ["c-g"])
+    let town = DataSource(cacheLocation: "US", publicURL: "truckee", layers: ["t-g"])
+
+    @Test func readsSetupsSavedWithOneAgency() throws {
+        let json = """
+        {"home":{"coordinate":{"latitude":39.31,"longitude":-120.18},"label":"Home"},
+         "source":{"cacheLocation":"US","publicURL":"placercounty","layers":["c-g"]},
+         "segments":[{"layer":"c-g","id":"b1"}]}
+        """
+        let setup = try JSONDecoder().decode(Setup.self, from: Data(json.utf8))
+        #expect(setup.sources == [county])
+        #expect(setup.segments == [SegmentRef(layer: "c-g", id: "b1")])
+        #expect(try JSONDecoder().decode(Setup.self, from: JSONEncoder().encode(setup)) == setup)
+    }
+
+    @Test func keepsAgenciesApart() throws {
+        let setup = Setup(
+            home: Home(coordinate: Coordinate(latitude: 39.31, longitude: -120.18), label: "Home"),
+            sources: [county, town], segments: [SegmentRef(layer: "t-g", id: "b1")]
+        )
+        #expect(!setup.picks(from: county))
+        #expect(setup.picks(from: town))
+        #expect(try JSONDecoder().decode(Setup.self, from: JSONEncoder().encode(setup)) == setup)
     }
 }
 
@@ -161,7 +174,7 @@ private let routesJSON = """
                 lastPlowed: nil, dataAsOf: nil, fetchedAt: .now, segmentCount: segments, unrecordedCount: unrecorded,
                 setup: Setup(
                     home: Home(coordinate: Coordinate(latitude: 39.24, longitude: -120.03), label: "Kings Beach"),
-                    source: DataSource(cacheLocation: "US", publicURL: "p", layers: ["L"]), segments: []
+                    sources: [DataSource(cacheLocation: "US", publicURL: "p", layers: ["L"])], segments: []
                 )
             ))
         }
@@ -186,7 +199,7 @@ private let routesJSON = """
     let now = Date(timeIntervalSince1970: 1_800_000_000)
     let setup = Setup(
         home: Home(coordinate: Coordinate(latitude: 39.3, longitude: -120.1), label: "Home"),
-        source: DataSource(cacheLocation: "US", publicURL: "p", layers: ["L"]),
+        sources: [DataSource(cacheLocation: "US", publicURL: "p", layers: ["L"])],
         segments: [SegmentRef(layer: "L", id: "a")]
     )
 

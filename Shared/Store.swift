@@ -5,12 +5,30 @@ struct Home: Codable, Hashable, Sendable {
     var label: String
 }
 
-/// What the app sets up and the widget reads: where home is, where the agency's files are, and which road segments
-/// count as the street.
+/// What the app sets up and the widget reads: where home is, where the files of the agencies plowing around it are, and
+/// which road segments count as the street. The segments can be a mix of agencies'.
 struct Setup: Codable, Equatable, Sendable {
     var home: Home
-    var source: DataSource
+    var sources: [DataSource]
     var segments: [SegmentRef]
+
+    /// Whether any of the street is on this source's map.
+    func picks(from source: DataSource) -> Bool {
+        segments.contains { source.layers.contains($0.layer) }
+    }
+}
+
+extension Setup {
+    private enum LegacyKeys: String, CodingKey { case source }
+
+    /// Also reads setups saved when a home had a single agency, as `source`.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        home = try container.decode(Home.self, forKey: .home)
+        segments = try container.decode([SegmentRef].self, forKey: .segments)
+        sources = try container.decodeIfPresent([DataSource].self, forKey: .sources)
+            ?? [decoder.container(keyedBy: LegacyKeys.self).decode(DataSource.self, forKey: .source)]
+    }
 }
 
 /// The app group's defaults, shared by the app and the widgets. Small JSON values only.

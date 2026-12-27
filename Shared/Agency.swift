@@ -48,19 +48,3 @@ struct Agency: Hashable, Sendable {
         all.filter { $0.latitudes.contains(point.latitude) && $0.longitudes.contains(point.longitude) }
     }
 }
-
-/// One agency's road segments.
-struct PlowMap: Sendable {
-    var source: DataSource
-    var segments: [RouteSegment]
-}
-
-extension [PlowMap] {
-    /// The map with the road nearest the point, or the first map when none has a road within `metres`.
-    func best(for point: Coordinate, within metres: Double) -> PlowMap? {
-        let nearest = compactMap { map in
-            map.segments.nearest(to: point, within: metres).first.map { (map: map, metres: $0.metres) }
-        }
-        return nearest.min { $0.metres < $1.metres }?.map ?? first
-    }
-}

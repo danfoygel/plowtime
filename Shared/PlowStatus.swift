@@ -67,19 +67,19 @@ enum ServiceBand: CaseIterable, Sendable {
 }
 
 enum StatusLoader {
-    /// Service times for every layer the picked segments are on, keyed by segment.
+    /// The layers' service times, keyed by segment, and when each layer's were generated.
     static func serviceTimes(layers: Set<String>, in source: DataSource) async throws
-        -> (times: [SegmentRef: Date], asOf: Date?)
+        -> (times: [SegmentRef: Date], asOf: [String: Date])
     {
         try await withThrowingTaskGroup(of: (String, ServiceTimes).self) { group in
             for layer in layers {
                 group.addTask { (layer, try await PlowAPI.serviceTimes(layer: layer, in: source)) }
             }
             var times: [SegmentRef: Date] = [:]
-            var asOf: Date?
+            var asOf: [String: Date] = [:]
             for try await (layer, file) in group {
                 for (id, date) in file.times { times[SegmentRef(layer: layer, id: id)] = date }
-                if let fileDate = file.asOf { asOf = min(asOf ?? fileDate, fileDate) }
+                asOf[layer] = file.asOf
             }
             return (times, asOf)
         }
@@ -88,11 +88,14 @@ enum StatusLoader {
     /// The status from service times already fetched, plus the weather. When the weather fails, the previous
     /// status's weather is kept if it was for the same plow, so a widget doesn't lose its snowfall to a blip.
     static func status(
-        for setup: Setup, times: [SegmentRef: Date], asOf: Date?, previous: PlowStatus?, now: Date = .now
+        for setup: Setup, times: [SegmentRef: Date], asOf: [String: Date], previous: PlowStatus?, now: Date = .now
     ) async -> PlowStatus {
         let picked = setup.segments.compactMap { times[$0] }
+        // The oldest file behind the street, or of all of them before a street is picked.
+        let layers = Set(setup.segments.map(\.layer))
+        let dataAsOf = asOf.filter { layers.isEmpty || layers.contains($0.key) }.values.min()
         var status = PlowStatus(
-            lastPlowed: picked.min(), dataAsOf: asOf, fetchedAt: now, segmentCount: setup.segments.count,
+            lastPlowed: picked.min(), dataAsOf: dataAsOf, fetchedAt: now, segmentCount: setup.segments.count,
             unrecordedCount: setup.segments.count - picked.count, setup: setup
         )
         do {
@@ -109,7 +112,14 @@ enum StatusLoader {
     }
 
     static func load(for setup: Setup, previous: PlowStatus?, now: Date = .now) async throws -> PlowStatus {
-        let (times, asOf) = try await serviceTimes(layers: Set(setup.segments.map(\.layer)), in: setup.source)
+        let picked = Set(setup.segments.map(\.layer))
+        var times: [SegmentRef: Date] = [:]
+        var asOf: [String: Date] = [:]
+        for source in setup.sources where setup.picks(from: source) {
+            let loaded = try await serviceTimes(layers: picked.intersection(source.layers), in: source)
+            times.merge(loaded.times) { $1 }
+            asOf.merge(loaded.asOf) { $1 }
+        }
         return await status(for: setup, times: times, asOf: asOf, previous: previous, now: now)
     }
 }

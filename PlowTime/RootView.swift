@@ -89,12 +89,14 @@ struct StatusScreen: View {
     let onChangeHome: () -> Void
 
     private var credit: String {
-        let agency = Agency(source: setup.source)
+        let agencies = model.agencies
+        let maps = agencies.map { "\($0.name)'s \($0.mapName) map" }.formatted(.list(type: .and))
+        let names = agencies.map(\.name).formatted(.list(type: .or))
         return [
-            agency.map { "Plow data from \($0.name)'s \($0.mapName) map, delayed about 15 minutes." },
-            agency?.note,
+            agencies.isEmpty ? nil : "Plow data from \(maps), delayed about 15 minutes.",
+            agencies.compactMap(\.note).first,
             "A plowed road can fill in again quickly.",
-            agency.map { "Truckee Plow Time isn't affiliated with \($0.name)." },
+            agencies.isEmpty ? nil : "Truckee Plow Time isn't affiliated with \(names).",
         ].compactMap(\.self).joined(separator: " ")
     }
 

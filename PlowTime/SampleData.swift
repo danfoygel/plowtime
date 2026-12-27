@@ -35,7 +35,7 @@ enum SampleData: String {
         }
         return Setup(
             home: Home(coordinate: Coordinate(latitude: 39.23832, longitude: -120.0259), label: "Kings Beach, CA"),
-            source: DataSource(cacheLocation: "United States", publicURL: "placercounty", layers: [Self.layer]),
+            sources: [DataSource(cacheLocation: "United States", publicURL: "placercounty", layers: [Self.layer])],
             segments: picked.map { SegmentRef(layer: Self.layer, id: $0) }
         )
     }
