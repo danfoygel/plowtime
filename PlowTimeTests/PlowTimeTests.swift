@@ -109,14 +109,18 @@ private let routesJSON = """
 
 @Suite struct VehicleTests {
     @Test func kindsFromTheAgenciesNames() {
-        #expect(VehicleKind(name: "Snow Blower") == .blower)
-        #expect(VehicleKind(name: "Snow Plow - Grader") == .grader)
-        #expect(VehicleKind(name: "Snow Plow - Truck / Sander") == .truck)
-        #expect(VehicleKind(name: "223 (b2D)") == .truck)
-        #expect(VehicleKind(name: "410 (b3F)") == .grader)
-        #expect(VehicleKind(name: "638  (b43)") == .loader)
-        #expect(VehicleKind(name: "999 (b99)") == .other)
-        #expect(VehicleKind(name: nil) == .other)
+        func placer(_ name: String?) -> VehicleKind { VehicleKind(name: name, agency: "placercounty") }
+        func truckee(_ name: String?) -> VehicleKind { VehicleKind(name: name, agency: "truckee") }
+        #expect(placer("Snow Blower") == .blower)
+        #expect(placer("Snow Plow - Grader") == .grader)
+        #expect(placer("Snow Plow - Truck / Sander") == .truck)
+        #expect(placer(nil) == .other)
+        #expect(truckee("223 (b2D)") == .truck)
+        #expect(truckee("410 (b3F)") == .grader)
+        #expect(truckee("638  (b43)") == .loader)
+        #expect(truckee("999 (b99)") == .other)
+        // Fleet numbers are only Truckee's.
+        #expect(placer("223 (b2D)") == .other)
     }
 
     @Test func decodesPositionsWithNamesFromTheConfig() throws {

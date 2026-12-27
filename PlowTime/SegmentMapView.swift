@@ -75,12 +75,27 @@ struct SegmentMapView: UIViewRepresentable {
     }
 
     private final class VehicleAnnotation: NSObject, MKAnnotation {
-        let vehicle: Vehicle
-        var coordinate: CLLocationCoordinate2D { vehicle.coordinate.clLocation }
+        private(set) var vehicle: Vehicle
+        // MapKit observes these, so a vehicle can move with its label open.
+        @objc dynamic private(set) var coordinate: CLLocationCoordinate2D
+        @objc dynamic private(set) var subtitle: String?
         var title: String? { vehicle.kind.label }
-        var subtitle: String? { "Here at \(vehicle.asOf.formatted(date: .omitted, time: .shortened))" }
 
-        init(_ vehicle: Vehicle) { self.vehicle = vehicle }
+        init(_ vehicle: Vehicle) {
+            self.vehicle = vehicle
+            coordinate = vehicle.coordinate.clLocation
+            subtitle = Self.subtitle(for: vehicle)
+        }
+
+        func update(to vehicle: Vehicle) {
+            self.vehicle = vehicle
+            coordinate = vehicle.coordinate.clLocation
+            subtitle = Self.subtitle(for: vehicle)
+        }
+
+        private static func subtitle(for vehicle: Vehicle) -> String {
+            "Here at \(vehicle.asOf.formatted(date: .omitted, time: .shortened))"
+        }
     }
 
     @MainActor
@@ -142,11 +157,19 @@ struct SegmentMapView: UIViewRepresentable {
         }
 
         func drawVehicles(on map: MKMapView) {
-            let shown = map.annotations.compactMap { $0 as? VehicleAnnotation }
-            let gone = shown.filter { !view.vehicles.contains($0.vehicle) }
-            let new = view.vehicles.filter { vehicle in !shown.contains { $0.vehicle == vehicle } }
+            var new = Dictionary(view.vehicles.map { ($0.id, $0) }) { $1 }
+            var gone: [VehicleAnnotation] = []
+            for annotation in map.annotations.compactMap({ $0 as? VehicleAnnotation }) {
+                // A new kind needs a new icon, so it's added afresh.
+                if let vehicle = new[annotation.vehicle.id], vehicle.kind == annotation.vehicle.kind {
+                    if vehicle != annotation.vehicle { annotation.update(to: vehicle) }
+                    new[vehicle.id] = nil
+                } else {
+                    gone.append(annotation)
+                }
+            }
             if !gone.isEmpty { map.removeAnnotations(gone) }
-            if !new.isEmpty { map.addAnnotations(new.map(VehicleAnnotation.init)) }
+            if !new.isEmpty { map.addAnnotations(new.values.map(VehicleAnnotation.init)) }
         }
 
         func mapView(_ map: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
