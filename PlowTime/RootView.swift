@@ -114,8 +114,9 @@ struct StatusScreen: View {
 
             Section {
                 SegmentMapView(
-                    home: setup.home, segments: model.nearbySegments, serviceTimes: model.serviceTimes,
-                    selected: setup.segments, onToggle: model.toggle
+                    home: setup.home, segments: model.segments, serviceTimes: model.serviceTimes,
+                    selected: setup.segments, onToggle: model.toggle,
+                    onMove: { area in Task { await model.showRoads(in: area) } }
                 )
                 .id(setup.home)
                 .frame(height: 380)

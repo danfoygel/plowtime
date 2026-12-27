@@ -43,8 +43,19 @@ struct Agency: Hashable, Sendable {
         self.longitudes = longitudes
     }
 
+    /// Whether the agency might plow somewhere in the area.
+    func plows(in area: MapArea) -> Bool {
+        latitudes.overlaps(area.latitudes) && longitudes.overlaps(area.longitudes)
+    }
+
     /// The agencies that might plow the point. Several near the Truckee town line, which is also the county line.
     static func candidates(for point: Coordinate) -> [Agency] {
         all.filter { $0.latitudes.contains(point.latitude) && $0.longitudes.contains(point.longitude) }
     }
+}
+
+/// A rectangle of the map.
+struct MapArea: Equatable, Sendable {
+    var latitudes: ClosedRange<Double>
+    var longitudes: ClosedRange<Double>
 }

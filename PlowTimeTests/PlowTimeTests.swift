@@ -95,6 +95,16 @@ private let routesJSON = """
         #expect(candidates(39.53, -119.81).isEmpty) // Reno
     }
 
+
+    @Test func agenciesInTheAreaShown() {
+        func shown(_ latitudes: ClosedRange<Double>, _ longitudes: ClosedRange<Double>) -> [Agency] {
+            Agency.all.filter { $0.plows(in: MapArea(latitudes: latitudes, longitudes: longitudes)) }
+        }
+        #expect(shown(39.16 ... 39.18, -120.15 ... -120.13) == [.placerCounty]) // Tahoe City
+        #expect(shown(39.36 ... 39.37, -120.21 ... -120.19) == [.truckee]) // Tahoe Donner
+        #expect(shown(39.10 ... 39.40, -120.30 ... -120.00) == [.placerCounty, .truckee]) // Both, zoomed out
+        #expect(shown(39.50 ... 39.55, -119.85 ... -119.75).isEmpty) // Reno
+    }
 }
 
 @Suite struct SetupTests {
