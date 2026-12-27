@@ -161,9 +161,10 @@ final class AppModel {
 
     private func recomputeStatus() async {
         guard let setup else { return }
-        let status = await loadStatus(for: setup)
-        // The setup may have changed while the weather loaded.
-        guard setup == self.setup else { return }
+        var status = await loadStatus(for: setup)
+        // The street may have changed while the weather loaded. An agency added for the map doesn't matter.
+        guard let current = self.setup, current.home == setup.home, current.segments == setup.segments else { return }
+        status.setup = current
         self.status = status
         Store.lastStatus = status
         WidgetCenter.shared.reloadAllTimelines()

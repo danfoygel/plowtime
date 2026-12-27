@@ -30,9 +30,14 @@ struct SegmentMapView: UIViewRepresentable {
         marker.coordinate = home.coordinate.clLocation
         marker.title = home.label
         map.addAnnotation(marker)
-        map.addGestureRecognizer(
-            UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped))
-        )
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped))
+        // MapKit zooms on a double tap, which shouldn't also pick a road. This one does nothing but hold back `tap`.
+        let doubleTap = UITapGestureRecognizer()
+        doubleTap.numberOfTapsRequired = 2
+        doubleTap.delegate = context.coordinator
+        tap.require(toFail: doubleTap)
+        map.addGestureRecognizer(doubleTap)
+        map.addGestureRecognizer(tap)
         return map
     }
 
@@ -68,7 +73,7 @@ struct SegmentMapView: UIViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, MKMapViewDelegate {
+    final class Coordinator: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
         var view: SegmentMapView
 
         /// What an overlay shows, to replace only those that change.
@@ -152,6 +157,11 @@ struct SegmentMapView: UIViewRepresentable {
                 longitudes: center.longitude - span.longitudeDelta / 2 ... center.longitude + span.longitudeDelta / 2
             ))
         }
+
+        /// Lets MapKit's own double tap work alongside.
+        func gestureRecognizer(
+            _ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+        ) -> Bool { true }
 
         @objc func tapped(_ tap: UITapGestureRecognizer) {
             guard let map = tap.view as? MKMapView else { return }
