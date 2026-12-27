@@ -7,6 +7,8 @@ import Foundation
 ///   about daily. 1 to 3 MB, so only the app fetches it, when the street is picked.
 /// - `<publicURL>-<category>-<group>-service-times.json`: when each segment was last serviced. Around 40 KB, refreshed
 ///   about every 15 minutes, with plow data held back 15 minutes by the agency.
+/// - `<publicURL>-<category>-<group>-vehicle-locations.json`: where each vehicle was at the same time. Under 1 KB. The
+///   agencies leave out vehicles that are stopped or off their routes.
 /// Nothing needs an account. The category and group ids come from the agency's config, since they change if the
 /// agency republishes the map.
 enum PlowAPI {
@@ -49,6 +51,18 @@ enum PlowAPI {
         struct Group: Decodable, Sendable {
             var id: String
             var active: Bool?
+            var vehicleNicknames: [Nickname]?
+        }
+
+        struct Nickname: Decodable, Sendable {
+            var id: String
+            var nickname: String?
+        }
+
+        /// The agency's names for its vehicles, by id.
+        var vehicleNames: [String: String] {
+            let nicknames = serviceCategories.flatMap(\.serviceGroups).flatMap { $0.vehicleNicknames ?? [] }
+            return Dictionary(nicknames.compactMap { vehicle in vehicle.nickname.map { (vehicle.id, $0) } }) { $1 }
         }
 
         /// The active layers, less any named as trails or sidewalks: those would be mistaken for the street beside
@@ -82,8 +96,7 @@ enum PlowAPI {
     }
 
     static func fetchSource(for agency: Agency) async throws -> DataSource {
-        let data = try await get(baseURL.appending(path: "config").appending(path: agency.id), what: "its settings")
-        let config = try JSONDecoder().decode(Config.self, from: data)
+        let config = try await config(publicURL: agency.id)
         var source = config.source()
         // The names can be megabytes (they hold pictures too), so only when there are layers to tell apart.
         if source.layers.count > 1, let path = config.languageStringsPath {
@@ -94,6 +107,18 @@ enum PlowAPI {
         }
         guard !source.layers.isEmpty else { throw Failure.noServiceGroups }
         return source
+    }
+
+    static func config(publicURL: String) async throws -> Config {
+        let data = try await get(baseURL.appending(path: "config").appending(path: publicURL), what: "its settings")
+        return try JSONDecoder().decode(Config.self, from: data)
+    }
+
+    static func vehicles(
+        layer: String, in source: DataSource, names: [String: String], asOf: Date
+    ) async throws -> [Vehicle] {
+        let data = try await file(source.fileName(layer: layer, kind: "vehicle-locations"), in: source)
+        return try Vehicle.decode(data, agency: source.publicURL, names: names, asOf: asOf)
     }
 
     static func serviceTimes(layer: String, in source: DataSource) async throws -> ServiceTimes {

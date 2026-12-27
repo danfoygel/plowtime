@@ -65,6 +65,20 @@ enum SampleData: String {
         )
     }
 
+    /// One of each kind.
+    static func vehicles(now: Date = .now) -> [Vehicle] {
+        let positions: [(VehicleKind, Double, Double)] = [
+            (.truck, 39.23775, -120.02330), (.grader, 39.23853, -120.02860), (.loader, 39.23933, -120.02590),
+            (.blower, 39.23933, -120.02840), (.other, 39.23853, -120.02280),
+        ]
+        return positions.map { kind, latitude, longitude in
+            Vehicle(
+                id: "sample-\(kind.rawValue)", kind: kind,
+                coordinate: Coordinate(latitude: latitude, longitude: longitude), asOf: now.addingTimeInterval(-15 * 60)
+            )
+        }
+    }
+
     func serviceTimes(now: Date = .now) -> [SegmentRef: Date] {
         var times: [SegmentRef: Date] = [:]
         for road in Self.roads {

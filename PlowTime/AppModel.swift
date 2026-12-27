@@ -11,11 +11,17 @@ final class AppModel {
     private(set) var serviceTimes: [SegmentRef: Date] = [:]
     /// When each layer's service times were generated.
     private var dataAsOf: [String: Date] = [:]
+    private var vehiclesBySource: [DataSource: [Vehicle]] = [:]
+    /// The agencies' names for their vehicles, fetched once per launch.
+    private var vehicleNames: [DataSource: [String: String]] = [:]
     private(set) var isLoading = false
     var errorMessage: String?
 
     /// Every agency's segments, for the map.
     var segments: [RouteSegment] { setup?.sources.flatMap { roads[$0] ?? [] } ?? [] }
+
+    /// Every agency's vehicles, for the map.
+    var vehicles: [Vehicle] { setup?.sources.flatMap { vehiclesBySource[$0] ?? [] } ?? [] }
 
     /// The agencies whose roads the map shows.
     var agencies: [Agency] { setup?.sources.compactMap(Agency.init(source:)) ?? [] }
@@ -84,6 +90,7 @@ final class AppModel {
         if let sample = SampleData.launched {
             roads = Dictionary(uniqueKeysWithValues: setup.sources.map { ($0, SampleData.segments) })
             serviceTimes = sample.serviceTimes()
+            vehiclesBySource = Dictionary(uniqueKeysWithValues: setup.sources.map { ($0, SampleData.vehicles()) })
             await recomputeStatus()
             return
         }
@@ -110,6 +117,7 @@ final class AppModel {
         // Without a street, the status only has the age of whatever loaded.
         if picked.isEmpty { await recomputeStatus() }
         errorMessage = failure?.localizedDescription
+        for source in self.setup?.sources ?? [] { await loadVehicles(in: source) }
     }
 
     /// Adds the roads of agencies that plow somewhere in the area, when the map moves there.
@@ -120,6 +128,7 @@ final class AppModel {
         for source in await add(Agency.all.filter { $0.plows(in: area) }) {
             do {
                 try await load(source)
+                await loadVehicles(in: source)
             } catch {
                 log.error("Loading \(source.publicURL, privacy: .public) failed: \(error, privacy: .public)")
             }
@@ -132,6 +141,31 @@ final class AppModel {
         let (times, asOf) = try await StatusLoader.serviceTimes(layers: Set(source.layers), in: source)
         serviceTimes = serviceTimes.filter { !source.layers.contains($0.key.layer) }.merging(times) { $1 }
         dataAsOf.merge(asOf) { $1 }
+    }
+
+    /// Fetches where the source's vehicles are, after its service times, which say as of when. They're an extra on the map,
+    /// so a failure only leaves them off it.
+    private func loadVehicles(in source: DataSource) async {
+        var vehicles: [Vehicle] = []
+        do {
+            if vehicleNames[source] == nil {
+                vehicleNames[source] = try await PlowAPI.config(publicURL: source.publicURL).vehicleNames
+            }
+        } catch {
+            // Without names, they show as unlabelled vehicles.
+            log.error("Naming \(source.publicURL, privacy: .public) vehicles failed: \(error, privacy: .public)")
+        }
+        do {
+            for layer in source.layers {
+                guard let asOf = dataAsOf[layer], Date.now.timeIntervalSince(asOf) < Vehicle.maxAge else { continue }
+                vehicles += try await PlowAPI.vehicles(
+                    layer: layer, in: source, names: vehicleNames[source] ?? [:], asOf: asOf
+                )
+            }
+        } catch {
+            log.error("Loading \(source.publicURL, privacy: .public) vehicles failed: \(error, privacy: .public)")
+        }
+        vehiclesBySource[source] = vehicles
     }
 
     /// Adds the agencies the setup doesn't have yet, and returns the new ones' sources. A failure only leaves the map as

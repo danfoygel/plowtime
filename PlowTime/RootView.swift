@@ -115,7 +115,7 @@ struct StatusScreen: View {
             Section {
                 SegmentMapView(
                     home: setup.home, segments: model.segments, serviceTimes: model.serviceTimes,
-                    selected: setup.segments, onToggle: model.toggle,
+                    vehicles: model.vehicles, selected: setup.segments, onToggle: model.toggle,
                     onMove: { area in Task { await model.showRoads(in: area) } }
                 )
                 .id(setup.home)
@@ -125,10 +125,12 @@ struct StatusScreen: View {
             } header: {
                 Text("Your street")
             } footer: {
-                Text(setup.segments.isEmpty
+                Text((setup.segments.isEmpty
                     ? "Tap the road in front of your home to pick it."
                     : "Tap road segments to add or remove them. With several picked, you see the one "
                     + "plowed longest ago, so everything picked has been plowed since then.")
+                    + (model.vehicles.isEmpty
+                        ? "" : "\n\nPlows show where they were about 15 minutes ago. Tap one to see what it is."))
             }
 
             Section {

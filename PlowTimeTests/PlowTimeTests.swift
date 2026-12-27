@@ -107,6 +107,33 @@ private let routesJSON = """
     }
 }
 
+@Suite struct VehicleTests {
+    @Test func kindsFromTheAgenciesNames() {
+        #expect(VehicleKind(name: "Snow Blower") == .blower)
+        #expect(VehicleKind(name: "Snow Plow - Grader") == .grader)
+        #expect(VehicleKind(name: "Snow Plow - Truck / Sander") == .truck)
+        #expect(VehicleKind(name: "223 (b2D)") == .truck)
+        #expect(VehicleKind(name: "410 (b3F)") == .grader)
+        #expect(VehicleKind(name: "638  (b43)") == .loader)
+        #expect(VehicleKind(name: "999 (b99)") == .other)
+        #expect(VehicleKind(name: nil) == .other)
+    }
+
+    @Test func decodesPositionsWithNamesFromTheConfig() throws {
+        let config = """
+        {"cacheLocation":"United States","publicURL":"placercounty","serviceCategories":[
+          {"id":"cat","serviceGroups":[{"id":"g1","vehicleNicknames":[{"id":"b1","nickname":"Snow Blower"},{"id":"b3"}]},
+            {"id":"g2"}]}]}
+        """
+        let names = try JSONDecoder().decode(PlowAPI.Config.self, from: Data(config.utf8)).vehicleNames
+        let file = #"{"b2":[-120.2,39.2],"b1":[-120.1,39.1],"b3":null,"b4":[]}"#
+        let vehicles = try Vehicle.decode(Data(file.utf8), agency: "placercounty", names: names, asOf: .distantPast)
+        #expect(vehicles.map(\.id) == ["placercounty-b1", "placercounty-b2"])
+        #expect(vehicles.map(\.kind) == [.blower, .other])
+        #expect(vehicles[0].coordinate == Coordinate(latitude: 39.1, longitude: -120.1))
+    }
+}
+
 @Suite struct SetupTests {
     let county = DataSource(cacheLocation: "US", publicURL: "placercounty", layers: ["c-g"])
     let town = DataSource(cacheLocation: "US", publicURL: "truckee", layers: ["t-g"])

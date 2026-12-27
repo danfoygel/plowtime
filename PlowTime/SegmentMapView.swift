@@ -10,6 +10,7 @@ struct SegmentMapView: UIViewRepresentable {
     let home: Home
     let segments: [RouteSegment]
     let serviceTimes: [SegmentRef: Date]
+    let vehicles: [Vehicle]
     let selected: [SegmentRef]
     let onToggle: (SegmentRef) -> Void
     /// Called with the area shown each time the map comes to rest.
@@ -44,6 +45,7 @@ struct SegmentMapView: UIViewRepresentable {
     func updateUIView(_ map: MKMapView, context: Context) {
         context.coordinator.view = self
         context.coordinator.draw(on: map, colorScheme: context.environment.colorScheme)
+        context.coordinator.drawVehicles(on: map)
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: MKMapView, context: Context) -> CGSize? {
@@ -70,6 +72,15 @@ struct SegmentMapView: UIViewRepresentable {
             self.fill = fill
             self.isPicked = isPicked
         }
+    }
+
+    private final class VehicleAnnotation: NSObject, MKAnnotation {
+        let vehicle: Vehicle
+        var coordinate: CLLocationCoordinate2D { vehicle.coordinate.clLocation }
+        var title: String? { vehicle.kind.label }
+        var subtitle: String? { "Here at \(vehicle.asOf.formatted(date: .omitted, time: .shortened))" }
+
+        init(_ vehicle: Vehicle) { self.vehicle = vehicle }
     }
 
     @MainActor
@@ -130,6 +141,14 @@ struct SegmentMapView: UIViewRepresentable {
             }
         }
 
+        func drawVehicles(on map: MKMapView) {
+            let shown = map.annotations.compactMap { $0 as? VehicleAnnotation }
+            let gone = shown.filter { !view.vehicles.contains($0.vehicle) }
+            let new = view.vehicles.filter { vehicle in !shown.contains { $0.vehicle == vehicle } }
+            if !gone.isEmpty { map.removeAnnotations(gone) }
+            if !new.isEmpty { map.addAnnotations(new.map(VehicleAnnotation.init)) }
+        }
+
         func mapView(_ map: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
             guard let roads = overlay as? Roads else { return MKOverlayRenderer(overlay: overlay) }
             // The agencies' polygons are road-width, so a thin stroke in the same colour keeps them visible from afar.
@@ -141,6 +160,12 @@ struct SegmentMapView: UIViewRepresentable {
         }
 
         func mapView(_ map: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
+            if let vehicle = (annotation as? VehicleAnnotation)?.vehicle {
+                let icon = MKAnnotationView(annotation: annotation, reuseIdentifier: nil)
+                icon.image = UIImage(named: vehicle.kind.imageName)
+                icon.canShowCallout = true
+                return icon
+            }
             let marker = MKMarkerAnnotationView(annotation: annotation, reuseIdentifier: nil)
             marker.glyphImage = UIImage(systemName: "house.fill")
             marker.markerTintColor = .systemIndigo
@@ -166,6 +191,12 @@ struct SegmentMapView: UIViewRepresentable {
         @objc func tapped(_ tap: UITapGestureRecognizer) {
             guard let map = tap.view as? MKMapView else { return }
             let point = tap.location(in: map)
+            // A tap on a vehicle shows what it is, rather than picking the road under it.
+            var hit = map.hitTest(point, with: nil)
+            while let current = hit {
+                if (current as? MKAnnotationView)?.annotation is VehicleAnnotation { return }
+                hit = current.superview
+            }
             let tapped = map.convert(point, toCoordinateFrom: map)
             let nearby = map.convert(CGPoint(x: point.x + 24, y: point.y), toCoordinateFrom: map)
             // Within a fingertip of the tap, however far the map is zoomed.
