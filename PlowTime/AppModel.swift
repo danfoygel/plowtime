@@ -102,21 +102,22 @@ final class AppModel {
         var failure: (any Error)?
         // The street's own agencies first, so trouble with another's map can't hold up the status.
         let picked = setup.sources.filter(setup.picks)
-        let first = picked.isEmpty ? setup.sources : picked
         do {
-            for source in first { try await load(source, near: setup.home) }
-            await recomputeStatus()
+            for source in picked { try await load(source, near: setup.home) }
+            if !picked.isEmpty { await recomputeStatus() }
         } catch {
             failure = error
         }
         await addMissingAgencies()
-        for source in self.setup?.sources ?? [] where !first.contains(source) {
+        for source in self.setup?.sources ?? [] where !picked.contains(source) {
             do {
                 try await load(source, near: setup.home)
             } catch {
                 failure = failure ?? error
             }
         }
+        // Without a street, the status only has the age of whatever loaded.
+        if picked.isEmpty { await recomputeStatus() }
         errorMessage = failure?.localizedDescription
     }
 
