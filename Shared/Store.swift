@@ -5,8 +5,8 @@ struct Home: Codable, Hashable, Sendable {
     var label: String
 }
 
-/// What the app sets up and the widget reads: where home is, where the files of the agencies plowing around it are, and
-/// which road segments count as the street. The segments can be a mix of agencies'.
+/// What the app sets up and the widget reads: where home is, where the files of the agencies on its map are, and which
+/// road segments count as the street. The segments can be a mix of agencies'.
 struct Setup: Codable, Equatable, Sendable {
     var home: Home
     var sources: [DataSource]

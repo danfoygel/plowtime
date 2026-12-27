@@ -6,26 +6,21 @@ import WidgetKit
 final class AppModel {
     private(set) var setup: Setup? = Store.setup
     private(set) var status: PlowStatus? = Store.lastStatus
-    /// Segments near home on each agency's map.
-    private var nearby: [DataSource: [RouteSegment]] = [:]
+    /// Every segment on each agency's map.
+    private var roads: [DataSource: [RouteSegment]] = [:]
     private(set) var serviceTimes: [SegmentRef: Date] = [:]
     /// When each layer's service times were generated.
     private var dataAsOf: [String: Date] = [:]
     private(set) var isLoading = false
     var errorMessage: String?
 
-    /// Every agency's segments near home, for the map.
-    var nearbySegments: [RouteSegment] { setup?.sources.flatMap { nearby[$0] ?? [] } ?? [] }
+    /// Every agency's segments, for the map.
+    var segments: [RouteSegment] { setup?.sources.flatMap { roads[$0] ?? [] } ?? [] }
 
-    /// The agencies with roads on the map, or that might have some while it loads.
-    var agencies: [Agency] {
-        guard let setup else { return [] }
-        return setup.sources.filter { nearby[$0]?.isEmpty != true || setup.picks(from: $0) }
-            .compactMap(Agency.init(source:))
-    }
+    /// The agencies whose roads the map shows.
+    var agencies: [Agency] { setup?.sources.compactMap(Agency.init(source:)) ?? [] }
 
-    /// How far around home the map shows segments, and how close a segment must be to be picked automatically.
-    static let mapRadius = 1_500.0
+    /// How close to home a segment must be to be picked automatically.
     static let autoPickRadius = 80.0
 
     #if DEBUG && targetEnvironment(simulator)
@@ -45,21 +40,21 @@ final class AppModel {
         isLoading = true
         defer { isLoading = false }
         do {
-            var nearby: [DataSource: [RouteSegment]] = [:]
+            var roads: [DataSource: [RouteSegment]] = [:]
             var sources: [DataSource] = []
             for agency in Agency.candidates(for: home.coordinate) {
                 let source = try await PlowAPI.fetchSource(for: agency)
                 sources.append(source)
-                nearby[source] = try await Self.segments(in: source, near: home)
+                roads[source] = try await RoutesCache.segments(in: source)
             }
             guard !sources.isEmpty else {
                 errorMessage = "Truckee Plow Time only covers roads plowed by Placer County and the Town of Truckee, "
                     + "and that spot is outside both."
                 return
             }
-            let nearest = sources.flatMap { nearby[$0] ?? [] }
+            let nearest = sources.flatMap { roads[$0] ?? [] }
                 .nearest(to: home.coordinate, within: Self.autoPickRadius).first
-            self.nearby = nearby
+            self.roads = roads
             save(Setup(home: home, sources: sources, segments: nearest.map { [$0.segment.ref] } ?? []))
             await refresh()
             if nearest == nil {
@@ -69,10 +64,6 @@ final class AppModel {
         } catch {
             errorMessage = error.localizedDescription
         }
-    }
-
-    private static func segments(in source: DataSource, near home: Home) async throws -> [RouteSegment] {
-        try await RoutesCache.segments(in: source).nearest(to: home.coordinate, within: mapRadius).map(\.segment)
     }
 
     /// Adds or removes a segment from the street.
@@ -91,7 +82,7 @@ final class AppModel {
         guard let setup else { return }
         #if DEBUG && targetEnvironment(simulator)
         if let sample = SampleData.launched {
-            nearby = Dictionary(uniqueKeysWithValues: setup.sources.map { ($0, SampleData.segments) })
+            roads = Dictionary(uniqueKeysWithValues: setup.sources.map { ($0, SampleData.segments) })
             serviceTimes = sample.serviceTimes()
             await recomputeStatus()
             return
@@ -103,15 +94,15 @@ final class AppModel {
         // The street's own agencies first, so trouble with another's map can't hold up the status.
         let picked = setup.sources.filter(setup.picks)
         do {
-            for source in picked { try await load(source, near: setup.home) }
+            for source in picked { try await load(source) }
             if !picked.isEmpty { await recomputeStatus() }
         } catch {
             failure = error
         }
-        await addMissingAgencies()
+        await add(Agency.candidates(for: setup.home.coordinate))
         for source in self.setup?.sources ?? [] where !picked.contains(source) {
             do {
-                try await load(source, near: setup.home)
+                try await load(source)
             } catch {
                 failure = failure ?? error
             }
@@ -121,35 +112,47 @@ final class AppModel {
         errorMessage = failure?.localizedDescription
     }
 
-    /// Fetches the source's service times, and its segments near home unless they're already here.
-    private func load(_ source: DataSource, near home: Home) async throws {
-        if nearby[source] == nil {
-            let segments = try await Self.segments(in: source, near: home)
-            // Home may have changed while they loaded.
-            guard setup?.home == home else { return }
-            nearby[source] = segments
+    /// Adds the roads of agencies that plow somewhere in the area, when the map moves there.
+    func showRoads(in area: MapArea) async {
+        #if DEBUG && targetEnvironment(simulator)
+        if SampleData.launched != nil { return }
+        #endif
+        for source in await add(Agency.all.filter { $0.plows(in: area) }) {
+            do {
+                try await load(source)
+            } catch {
+                log.error("Loading \(source.publicURL, privacy: .public) failed: \(error, privacy: .public)")
+            }
         }
-        // Nothing to colour when the agency has no roads around here.
-        guard nearby[source]?.isEmpty != true || setup?.picks(from: source) == true else { return }
+    }
+
+    /// Fetches the source's service times, and its segments unless they're already here.
+    private func load(_ source: DataSource) async throws {
+        if roads[source] == nil { roads[source] = try await RoutesCache.segments(in: source) }
         let (times, asOf) = try await StatusLoader.serviceTimes(layers: Set(source.layers), in: source)
         serviceTimes = serviceTimes.filter { !source.layers.contains($0.key.layer) }.merging(times) { $1 }
         dataAsOf.merge(asOf) { $1 }
     }
 
-    /// Homes saved when only one agency was kept get the others around them. A failure only leaves the map as it was,
-    /// so it's tried again at the next refresh rather than shown.
-    private func addMissingAgencies() async {
-        guard let home = setup?.home else { return }
-        for agency in Agency.candidates(for: home.coordinate) where !hasSource(for: agency) {
+    /// Adds the agencies the setup doesn't have yet, and returns the new ones' sources. A failure only leaves the map as
+    /// it was, so it's tried again at the next refresh or move of the map rather than shown.
+    @discardableResult
+    private func add(_ agencies: [Agency]) async -> [DataSource] {
+        guard let home = setup?.home else { return [] }
+        var added: [DataSource] = []
+        for agency in agencies where !hasSource(for: agency) {
             do {
                 let source = try await PlowAPI.fetchSource(for: agency)
+                // Home may have changed, or another call added it, meanwhile.
                 guard var setup, setup.home == home, !hasSource(for: agency) else { continue }
                 setup.sources.append(source)
                 save(setup)
+                added.append(source)
             } catch {
                 log.error("Adding \(agency.id, privacy: .public) failed: \(error, privacy: .public)")
             }
         }
+        return added
     }
 
     private func hasSource(for agency: Agency) -> Bool {
@@ -158,9 +161,10 @@ final class AppModel {
 
     private func recomputeStatus() async {
         guard let setup else { return }
-        let status = await loadStatus(for: setup)
-        // The setup may have changed while the weather loaded.
-        guard setup == self.setup else { return }
+        var status = await loadStatus(for: setup)
+        // The street may have changed while the weather loaded. An agency added for the map doesn't matter.
+        guard let current = self.setup, current.home == setup.home, current.segments == setup.segments else { return }
+        status.setup = current
         self.status = status
         Store.lastStatus = status
         WidgetCenter.shared.reloadAllTimelines()
