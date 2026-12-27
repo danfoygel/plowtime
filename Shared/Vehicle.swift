@@ -17,7 +17,7 @@ struct Vehicle: Identifiable, Equatable, Sendable {
         try JSONDecoder().decode([String: [Double]?].self, from: data).compactMap { id, position in
             guard let position, position.count >= 2 else { return nil }
             return Vehicle(
-                id: "\(agency)-\(id)", kind: VehicleKind(name: names[id]),
+                id: "\(agency)-\(id)", kind: VehicleKind(name: names[id], agency: agency),
                 coordinate: Coordinate(latitude: position[1], longitude: position[0]), asOf: asOf
             )
         }
@@ -32,7 +32,7 @@ enum VehicleKind: String, CaseIterable, Sendable {
 
     /// From the agency's name for the vehicle. Placer County's say what it is ("Snow Plow - Grader"), while Truckee's
     /// are only its fleet numbers ("223 (b2D)").
-    init(name: String?) {
+    init(name: String?, agency: String) {
         let name = name?.lowercased() ?? ""
         if name.contains("blower") {
             self = .blower
@@ -42,8 +42,10 @@ enum VehicleKind: String, CaseIterable, Sendable {
             self = .loader
         } else if name.contains("truck") || name.contains("sander") {
             self = .truck
-        } else {
+        } else if agency == Agency.truckee.id {
             self = Int(name.prefix { $0.isNumber }).flatMap { Self.truckeeFleet[$0] } ?? .other
+        } else {
+            self = .other
         }
     }
 
