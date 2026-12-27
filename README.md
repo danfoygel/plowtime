@@ -8,6 +8,8 @@ and how much snow has fallen since.
   downloads the road segments (1 to 3 MB per agency, cached for a day) to match your street, and shows every
   agency's roads on one map, adding an agency when the map reaches its area. The widget only downloads the ~40 KB service-times file of each agency whose
   segments are picked.
+- **Vehicles**: the map also shows where the agencies' plows were about 15 minutes ago, with an icon per kind
+  (`Shared/Vehicle.swift`). Truckee's map only numbers its vehicles, so their kinds are listed there by fleet number.
 - **Snowfall**: WeatherKit hourly `snowfallAmount`, summed from the plow time to now (`Shared/Snowfall.swift`).
 - **Refreshing**: widgets fetch every 30 minutes within a day of snow or a plow, or when snow is forecast in the next
   few hours. Otherwise they fetch every 2 hours, or every 12 when each hour's chance of precipitation is under 10% until
