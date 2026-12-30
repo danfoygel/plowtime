@@ -1,4 +1,4 @@
-# App Store submission: Truckee Plow Time 1.0
+# App Store submission: Truckee Plow Time 1.1
 
 Every App Store Connect field, in the order the site asks for it. Items marked **☐ you** need something only you can
 supply.
@@ -52,7 +52,10 @@ SNOW SINCE THE PLOW
 "Plowed 5h ago" means more when you know what fell afterward. Truckee Plow Time adds up the hourly snowfall at your home from Apple Weather since the plow came through.
 
 SEE THE ROADS AROUND YOU
-The map colors nearby roads by how recently they were plowed: under 4 hours, 4 to 12, 12 to 24, or more than a day.
+The map colors roads by how recently they were plowed: under 4 hours, 4 to 12, 12 to 24, or more than a day. Zoom out to see all of Truckee and Placer County's roads together.
+
+SEE WHERE THE PLOWS ARE
+The map shows where the plows were about 15 minutes ago, with a different icon for trucks, graders, loaders and snow blowers. Tap one to see what it is.
 
 WIDGETS FOR HOME AND LOCK SCREEN
 • Small: time since the plow and the snow since
@@ -80,10 +83,18 @@ tahoe,kings beach,tahoma,snowplow,road,street,winter,storm,snowfall,widget,remov
 | --- | --- |
 | Support URL | `https://danfoygel.github.io/plowtime/` |
 | Marketing URL | *(blank)* |
-| Version | `1.0` |
+| Version | `1.1` |
 | Copyright | `2026 Dan Foygel` |
 
+### What's New in 1.1 (4000)
+```
+• See the plows on the map, with an icon for each kind: trucks, graders, loaders and snow blowers. Tap one to see what it is. Positions are about 15 minutes old.
+• The map now shows Truckee and Placer County roads together. Zoom out to see how all of them are doing.
+```
+
 ### Screenshots
+In order: the status screen, the map zoomed out over Truckee with plows, the small widget in Today View, and the medium
+widget on the Home Screen.
 - `appstore/screenshots/6.3-inch/`: 1206 × 2622, for the "iPhone with Dynamic Island (medium display)" slot (used for
   every iPhone size)
 - `appstore/screenshots/`: 1320 × 2868 (6.9"), from the iPhone 18 Pro Max simulator
@@ -97,6 +108,8 @@ tahoe,kings beach,tahoma,snowplow,road,street,winter,storm,snowfall,widget,remov
 **Notes:**
 ```
 Truckee Plow Time needs no account. It only covers roads plowed by Placer County or the Town of Truckee, California, so please use an address there rather than your current location.
+
+New in 1.1: the map shows the agencies' snow vehicles, from the same public files. The agencies leave out vehicles that are stopped, so none appear when no plows are out.
 
 To try the main flow:
 1. Tap "Find My Street".
